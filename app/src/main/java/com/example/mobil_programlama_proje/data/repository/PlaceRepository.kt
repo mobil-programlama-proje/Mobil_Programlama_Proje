@@ -26,7 +26,7 @@ class PlaceRepository(
         visitDao.observeVisitedPlaces().map { list -> list.map { it.place.id }.toSet() }
 
     // Geçici test verisi: Overpass gelince kaldırılacak.
-    suspend fun insertSamplaDataIfEmpty() {
+    suspend fun insertSampleDataIfEmpty() {
         if (placeDao.observeAll().first().isNotEmpty()) return
         placeDao.insertAll(
             listOf(
