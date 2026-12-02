@@ -1,4 +1,4 @@
-package com.example.mobil_programlam_proje
+package com.example.mobil_programlama_proje
 
 import android.content.Context
 import com.example.mobil_programlama_proje.data.local.AppDatabase
