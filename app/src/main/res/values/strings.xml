@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">Mobil_Programlama_Proje</string>
+
+    <string name="explore_title">Keşfet</string>
+    <string name="explore_here_label">Buradasın</string>
+    <string name="explore_start_lesson">Derse başla</string>
+    <string name="category_all">Tümü</string>
+    <string name="category_historic">Tarihi yer</string>
+    <string name="category_museum">Müze</string>
+    <string name="category_cafe">Kafe</string>
+    <string name="category_park">Park</string>
+    <string name="category_transport">Ulaşım</string>
+    <string name="category_shop">Alışveriş</string>
+    <string name="category_campus">Kampüs</string>
+    <string name="explore_visited">Ziyaret edildi</string>
+    <string name="explore_add_place">Yer ekle</string>
+
+    <string name="explore_loading">Yakındaki yerler aranıyor…</string>
+    <string name="explore_empty">Yakınında gösterilecek bir yer bulunamadı.</string>
+    <string name="explore_permission_message">Yakınındaki yerleri gösterebilmemiz için konum iznine ihtiyacımız var.</string>
+    <string name="explore_permission_button">İzin ver</string>
+    <string name="explore_offline">İnternet yok. Yer listesi güncellenemedi.</string>
+    <string name="explore_empty_category">Bu kategoride yer bulunamadı.</string>
 </resources>
