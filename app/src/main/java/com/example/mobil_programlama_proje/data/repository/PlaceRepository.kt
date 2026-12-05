@@ -1,31 +1,74 @@
 package com.example.mobil_programlama_proje.data.repository
 
+import android.content.SharedPreferences
+import com.example.mobil_programlama_proje.algorithm.DistanceCalculator
 import com.example.mobil_programlama_proje.data.local.dao.PlaceDao
 import com.example.mobil_programlama_proje.data.local.dao.VisitDao
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
+import com.example.mobil_programlama_proje.data.remote.OverpassClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONException
+import java.io.IOException
+
+/** Yenilemenin sonucu: yeni veri çekildi, önbellek yeterliydi ya da internete ulaşılamadı. */
+enum class RefreshResult { FRESH, FROM_CACHE, OFFLINE }
 
 /**
- * Yer verilerinin tek erişim noktası. Keşfet ekranının ViewModel'i yerlere ve
- * ziyaret bilgisine yalnızca bu sınıf üzerinden ulaşılır.
- *
- * Şu an veriler Room'daki places ve visits tablolarından gelir. İleride Overpass'tan
- * gelen yerler de bu sınıf üzerinden kaydedilecek.
- * */
-
+ * Yer verilerinin tek erişim noktası. Ekran yerleri her zaman veritabanından okur;
+ * Overpass'tan gelen yerler önce veritabanına yazılır. Böylece internet yokken
+ * son kaydedilen liste gösterilmeye devam eder.
+ */
 class PlaceRepository(
     private val placeDao: PlaceDao,
-    private val visitDao: VisitDao
+    private val visitDao: VisitDao,
+    private val overpassClient: OverpassClient,
+    private val prefs: SharedPreferences
 ) {
+
     fun observePlaces(): Flow<List<PlaceEntity>> = placeDao.observeAll()
 
     fun observeVisitedPlaceIds(): Flow<Set<Long>> =
         visitDao.observeVisitedPlaces().map { list -> list.map { it.place.id }.toSet() }
 
-    // Geçici test verisi: Overpass gelince kaldırılacak.
+    /**
+     * Konumun çevresindeki yerleri günceller. Son çekimden bu yana 24 saat geçmediyse
+     * ve kullanıcı 300 m'den az hareket ettiyse internete çıkmaz.
+     */
+    suspend fun refreshNearby(lat: Double, lon: Double, force: Boolean = false): RefreshResult {
+        if (!force && isCacheValid(lat, lon)) return RefreshResult.FROM_CACHE
+
+        return try {
+            val places = overpassClient.fetchNearbyPlaces(lat, lon)
+            placeDao.deleteSamplePlaces()
+            placeDao.insertAll(places)
+            prefs.edit()
+                .putLong(KEY_TIME, System.currentTimeMillis())
+                .putString(KEY_LAT, lat.toString())
+                .putString(KEY_LON, lon.toString())
+                .apply()
+            RefreshResult.FRESH
+        } catch (e: IOException) {
+            RefreshResult.OFFLINE
+        } catch (e: JSONException) {
+            RefreshResult.OFFLINE
+        }
+    }
+
+    private fun isCacheValid(lat: Double, lon: Double): Boolean {
+        val lastTime = prefs.getLong(KEY_TIME, 0L)
+        val lastLat = prefs.getString(KEY_LAT, null)?.toDoubleOrNull() ?: return false
+        val lastLon = prefs.getString(KEY_LON, null)?.toDoubleOrNull() ?: return false
+
+        val isRecent = System.currentTimeMillis() - lastTime < CACHE_DURATION_MS
+        val isNear = DistanceCalculator.distanceMeters(lat, lon, lastLat, lastLon) < CACHE_DISTANCE_METERS
+        return isRecent && isNear
+    }
+
+    // Yedek liste: veritabanı boşsa (ilk açılış, internet yok) gösterilir.
+    // Overpass ilk kez başarılı olunca deleteSamplePlaces ile silinir.
     suspend fun insertSampleDataIfEmpty() {
         if (placeDao.observeAll().first().isNotEmpty()) return
         placeDao.insertAll(
@@ -38,5 +81,12 @@ class PlaceRepository(
             )
         )
     }
-}
 
+    companion object {
+        private const val CACHE_DURATION_MS = 24 * 60 * 60 * 1000L
+        private const val CACHE_DISTANCE_METERS = 300
+        private const val KEY_TIME = "last_fetch_time"
+        private const val KEY_LAT = "last_fetch_lat"
+        private const val KEY_LON = "last_fetch_lon"
+    }
+}

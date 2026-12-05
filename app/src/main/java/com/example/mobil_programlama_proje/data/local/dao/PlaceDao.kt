@@ -24,6 +24,10 @@ interface PlaceDao {
     @Query("SELECT * FROM places WHERE isCustom = 1")
     suspend fun getCustomPlaces(): List<PlaceEntity>
 
+    // Geçici test yerleri: OSM numarası olmayan ve kullanıcının eklemediği yerler
+    @Query("DELETE FROM places WHERE osmId IS NULL AND isCustom = 0")
+    suspend fun deleteSamplePlaces()
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(places: List<PlaceEntity>)
 

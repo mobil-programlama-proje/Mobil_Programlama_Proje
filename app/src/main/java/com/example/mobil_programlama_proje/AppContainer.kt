@@ -2,6 +2,7 @@ package com.example.mobil_programlama_proje
 
 import android.content.Context
 import com.example.mobil_programlama_proje.data.local.AppDatabase
+import com.example.mobil_programlama_proje.data.remote.OverpassClient
 import com.example.mobil_programlama_proje.data.repository.PlaceRepository
 import com.example.mobil_programlama_proje.platform.LocationClient
 
@@ -19,8 +20,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val database = AppDatabase.getDatabase(context)
 
     override val placeRepository: PlaceRepository by lazy {
-        PlaceRepository(database.placeDao(), database.visitDao())
+        PlaceRepository(
+            placeDao = database.placeDao(),
+            visitDao = database.visitDao(),
+            overpassClient = OverpassClient(),
+            prefs = context.applicationContext.getSharedPreferences("place_cache", Context.MODE_PRIVATE)
+        )
     }
+
     override val locationClient: LocationClient by lazy {
         LocationClient(context.applicationContext)
     }
