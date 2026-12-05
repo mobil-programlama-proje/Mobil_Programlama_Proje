@@ -337,7 +337,6 @@ fun MessageBox(
 }
 
 @Composable
-
 fun ExploreScreenContent(
     state: ExploreUiState,
     onSelectCategory: (Category?) -> Unit,
