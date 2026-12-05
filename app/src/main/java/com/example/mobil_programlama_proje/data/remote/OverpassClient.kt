@@ -12,21 +12,30 @@ import java.net.URLEncoder
 
 /**
  * OpenStreetMap Overpass servisinden yakındaki yerleri çeker.
- * Ücretsizdir, anahtar gerektirmez. Hata olursa IOException fırlatır;
- * hatayı yakalamak Repository'nin işidir.
+ * Ücretsizdir, anahtar gerektirmez. Bir sunucu cevap vermezse yedek sunucuyu dener;
+ * hepsi başarısız olursa IOException fırlatır. Hatayı yakalamak Repository'nin işidir.
  */
 class OverpassClient {
 
     suspend fun fetchNearbyPlaces(lat: Double, lon: Double, radiusMeters: Int = 1500): List<PlaceEntity> =
         withContext(Dispatchers.IO) {
-            val json = post(buildQuery(lat, lon, radiusMeters))
-            parse(json)
+            val query = buildQuery(lat, lon, radiusMeters)
+            var lastError: IOException? = null
+            for (endpoint in ENDPOINTS) {
+                try {
+                    return@withContext parse(post(endpoint, query))
+                } catch (e: IOException) {
+                    lastError = e // bu sunucu cevap vermedi, sıradakini dene
+                }
+            }
+            throw lastError ?: IOException("Overpass unreachable")
         }
 
+    // timeout ve maxsize küçük tutuldu: sunucu doluyken hafif sorgular daha kolay kabul ediliyor
     private fun buildQuery(lat: Double, lon: Double, radius: Int): String {
         val around = "(around:$radius,$lat,$lon)"
         return """
-            [out:json][timeout:25];
+            [out:json][timeout:15][maxsize:8388608];
             (
               nwr["historic"]["name"]$around;
               nwr["tourism"~"^(attraction|museum|gallery)$"]["name"]$around;
@@ -35,12 +44,12 @@ class OverpassClient {
               nwr["public_transport"="station"]["name"]$around;
               nwr["shop"~"^(mall|books|clothes|supermarket)$"]["name"]$around;
             );
-            out center 100;
+            out center 60;
         """.trimIndent()
     }
 
-    private fun post(query: String): String {
-        val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
+    private fun post(endpoint: String, query: String): String {
+        val connection = URL(endpoint).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 15_000
@@ -52,8 +61,17 @@ class OverpassClient {
             connection.outputStream.use { it.write(body.toByteArray()) }
 
             val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) throw IOException("Overpass HTTP $code")
-            return connection.inputStream.bufferedReader().use { it.readText() }
+            if (code != HttpURLConnection.HTTP_OK) throw IOException("Overpass HTTP $code at $endpoint")
+
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
+            if (!text.trimStart().startsWith("{")) {
+                // JSON yerine hata sayfası geldi: bunu da sunucu hatası say, yedek denensin
+                throw IOException(
+                    "Unexpected response from $endpoint: " +
+                            text.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(500)
+                )
+            }
+            return text
         } finally {
             connection.disconnect()
         }
@@ -91,8 +109,11 @@ class OverpassClient {
         "way" -> 1
         else -> 2
     }
-
     companion object {
-        private const val ENDPOINT = "https://overpass-api.de/api/interpreter"
+        private val ENDPOINTS = listOf(
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+        )
     }
 }
