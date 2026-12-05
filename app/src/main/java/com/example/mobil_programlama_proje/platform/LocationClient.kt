@@ -25,7 +25,10 @@ class LocationClient(private val context: Context) {
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) ==
                 PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission") // izin hasPermission() ile kontrol ediliyor
@@ -33,9 +36,23 @@ class LocationClient(private val context: Context) {
         if (!hasPermission()) return null
         return suspendCancellableCoroutine { continuation ->
             val cancellation = CancellationTokenSource()
-            fusedClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cancellation.token)
+            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellation.token)
                 .addOnSuccessListener { location ->
-                    continuation.resume(location?.let { UserLocation(it.latitude, it.longitude) })
+                    if (location != null) {
+                        continuation.resume(UserLocation(location.latitude, location.longitude))
+                    } else {
+                        // Anlık konum alınamadı: telefonun bildiği son konumu dene
+                        fusedClient.lastLocation
+                            .addOnSuccessListener { last ->
+                                continuation.resume(last?.let {
+                                    UserLocation(
+                                        it.latitude,
+                                        it.longitude
+                                    )
+                                })
+                            }
+                            .addOnFailureListener { continuation.resume(null) }
+                    }
                 }
                 .addOnFailureListener { continuation.resume(null) }
             continuation.invokeOnCancellation { cancellation.cancel() }
