@@ -10,6 +10,7 @@ import com.example.mobil_programlama_proje.algorithm.DistanceCalculator
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
 import com.example.mobil_programlama_proje.data.repository.PlaceRepository
+import com.example.mobil_programlama_proje.data.repository.RefreshResult
 import com.example.mobil_programlama_proje.platform.LocationClient
 import com.example.mobil_programlama_proje.platform.UserLocation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,11 +18,19 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Ekranın iki durum bayrağı; combine en fazla 5 kaynak aldığı için tek kutuda tutuluyor. */
+private data class ScreenFlags(
+    val needsLocationPermission: Boolean = false,
+    val isOffline: Boolean = false
+)
 
 /**
  * Keşfet ekranının durumunu üretir: yerleri, ziyaret bilgisini ve kullanıcının konumunu
  * birleştirir; mesafeyi hesaplar, listeyi yakından uzağa sıralar, seçili kategoriye göre süzer.
+ * Konum gelince Repository'den çevredeki yerlerin güncellenmesini ister.
  */
 class ExploreViewModel(
     private val placeRepository: PlaceRepository,
@@ -30,15 +39,15 @@ class ExploreViewModel(
 
     private val selectedCategory = MutableStateFlow<Category?>(null)
     private val userLocation = MutableStateFlow<UserLocation?>(null)
-    private val needsLocationPermission = MutableStateFlow(false)
+    private val flags = MutableStateFlow(ScreenFlags())
 
     val uiState: StateFlow<ExploreUiState> = combine(
         placeRepository.observePlaces(),
         placeRepository.observeVisitedPlaceIds(),
         selectedCategory,
         userLocation,
-        needsLocationPermission
-    ) { places, visitedIds, category, location, needsPermission ->
+        flags
+    ) { places, visitedIds, category, location, screenFlags ->
         val sortedPlaces = places
             .map { place -> place.toUi(location, visitedIds) }
             .sortedWith(compareBy(nullsLast<Int>()) { it.distanceMeters })
@@ -49,7 +58,8 @@ class ExploreViewModel(
             selectedCategory = category,
             places = if (category == null) sortedPlaces else sortedPlaces.filter { it.category == category },
             isLoading = false,
-            needsLocationPermission = needsPermission
+            needsLocationPermission = screenFlags.needsLocationPermission,
+            isOffline = screenFlags.isOffline
         )
     }.stateIn(
         scope = viewModelScope,
@@ -58,8 +68,10 @@ class ExploreViewModel(
     )
 
     init {
-        viewModelScope.launch { placeRepository.insertSampleDataIfEmpty() }
-        loadLocation()
+        viewModelScope.launch {
+            placeRepository.insertSampleDataIfEmpty() // önce yedek liste, sonra konum ve yenileme
+            loadLocation(forceRefresh = false)
+        }
     }
 
     fun onCategorySelected(category: Category?) {
@@ -67,21 +79,29 @@ class ExploreViewModel(
     }
 
     fun onLocationPermissionResult(granted: Boolean) {
-        if (granted) loadLocation() else needsLocationPermission.value = true
+        if (granted) {
+            loadLocation(forceRefresh = false)
+        } else {
+            flags.update { it.copy(needsLocationPermission = true) }
+        }
     }
 
     fun onRefresh() {
-        loadLocation()
-        // Overpass adımında yerler de yeniden çekilecek
+        loadLocation(forceRefresh = true)
     }
 
-    private fun loadLocation() {
+    private fun loadLocation(forceRefresh: Boolean) {
         if (!locationClient.hasPermission()) {
-            needsLocationPermission.value = true
+            flags.update { it.copy(needsLocationPermission = true) }
             return
         }
-        needsLocationPermission.value = false
-        viewModelScope.launch { userLocation.value = locationClient.getCurrentLocation() }
+        flags.update { it.copy(needsLocationPermission = false) }
+        viewModelScope.launch {
+            val location = locationClient.getCurrentLocation() ?: return@launch
+            userLocation.value = location
+            val result = placeRepository.refreshNearby(location.lat, location.lon, forceRefresh)
+            flags.update { it.copy(isOffline = result == RefreshResult.OFFLINE) }
+        }
     }
 
     companion object {
