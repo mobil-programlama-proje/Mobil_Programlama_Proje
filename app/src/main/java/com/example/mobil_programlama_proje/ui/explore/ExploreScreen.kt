@@ -21,6 +21,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,17 +44,33 @@ import com.example.mobil_programlama_proje.data.local.entity.Category
 import java.util.Locale
 
 @Composable
-fun ExploreHeader(areaLabel: String? = null) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.explore_title),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold
-        )
-        if (areaLabel != null) {
+fun ExploreHeader(
+    areaLabel: String? = null,
+    onRefresh: () -> Unit = { }
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = areaLabel,
-                style = MaterialTheme.typography.bodyMedium
+                text = stringResource(R.string.explore_title),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+            if (areaLabel != null) {
+                Text(
+                    text = areaLabel,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+        IconButton(onClick = onRefresh) {
+            Text(
+                text = "⟳",
+                style = MaterialTheme.typography.titleLarge
             )
         }
     }
