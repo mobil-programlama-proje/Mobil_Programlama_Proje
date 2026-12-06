@@ -263,6 +263,17 @@ fun ExploreContent(
                     items(places) { place ->
                         PlaceCard(place = place, onClick = { onPlaceClick(place) })
                     }
+                    item {
+                        Text(
+                            text = stringResource(R.string.explore_osm_attribution),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        )
+                    }
                 }
             }
         }
