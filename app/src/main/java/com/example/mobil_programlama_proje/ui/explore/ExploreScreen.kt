@@ -21,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -233,7 +232,8 @@ fun ExploreContent(
     onSelectCategory: (Category?) -> Unit,
     onPlaceClick: (PlaceUi) -> Unit,
     onAddPlaceClick: () -> Unit,
-    isOffline: Boolean = false
+    isOffline: Boolean = false,
+    onRefresh: () -> Unit = { }
 ) {
     Scaffold(
         floatingActionButton = {
@@ -243,7 +243,7 @@ fun ExploreContent(
         }
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
-            ExploreHeader(areaLabel = areaLabel)
+            ExploreHeader(areaLabel = areaLabel, onRefresh = onRefresh)
             if (herePlace != null) {
                 HereBanner(placeName = herePlace.name)
             }
@@ -326,7 +326,7 @@ fun formatDistance(meters: Int?): String {
     return if (meters < 1000) {
         "$meters m"
     } else {
-        String.format(Locale("tr", "TR"), "%.1f km", meters / 1000.0)
+        String.format(Locale.forLanguageTag("tr-TR"), "%.1f km", meters / 1000.0)
     }
 }
 
@@ -378,11 +378,12 @@ fun ExploreScreenContent(
     onSelectCategory: (Category?) -> Unit,
     onPlaceClick: (PlaceUi) -> Unit,
     onAddPlaceClick: () -> Unit,
-    onGrantPermission: () -> Unit
+    onGrantPermission: () -> Unit,
+    onRefresh: () -> Unit = { }
 ) {
     when {
         state.needsLocationPermission -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(
                 message = stringResource(R.string.explore_permission_message),
                 buttonText = stringResource(R.string.explore_permission_button),
@@ -391,17 +392,17 @@ fun ExploreScreenContent(
         }
 
         state.isLoading -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(message = stringResource(R.string.explore_loading))
         }
 
         state.places.isEmpty() && state.selectedCategory == null && state.isOffline -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(message = stringResource(R.string.explore_offline))
         }
 
         state.places.isEmpty() && state.selectedCategory == null -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(message = stringResource(R.string.explore_empty))
         }
 
@@ -413,7 +414,8 @@ fun ExploreScreenContent(
             onSelectCategory = onSelectCategory,
             onPlaceClick = onPlaceClick,
             onAddPlaceClick = onAddPlaceClick,
-            isOffline = state.isOffline
+            isOffline = state.isOffline,
+            onRefresh = onRefresh
         )
     }
 }
