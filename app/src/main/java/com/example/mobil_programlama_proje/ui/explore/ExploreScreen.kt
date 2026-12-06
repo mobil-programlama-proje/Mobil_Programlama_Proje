@@ -13,33 +13,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.mobil_programlama_proje.R
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CardDefaults
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.style.TextAlign
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import java.util.Locale
 
@@ -208,7 +206,6 @@ fun PlaceCardPreview() {
     }
 }
 
-
 @Composable
 fun ExploreContent(
     places: List<PlaceUi>,
@@ -217,7 +214,8 @@ fun ExploreContent(
     herePlace: PlaceUi?,
     onSelectCategory: (Category?) -> Unit,
     onPlaceClick: (PlaceUi) -> Unit,
-    onAddPlaceClick: () -> Unit
+    onAddPlaceClick: () -> Unit,
+    isOffline: Boolean = false
 ) {
     Scaffold(
         floatingActionButton = {
@@ -236,6 +234,9 @@ fun ExploreContent(
                 selected = selectedCategory,
                 onSelect = onSelectCategory
             )
+            if (isOffline) {
+                OfflineBanner()
+            }
             Spacer(modifier = Modifier.height(8.dp))
             if (places.isEmpty()) {
                 MessageBox(message = stringResource(R.string.explore_empty_category))
@@ -337,6 +338,23 @@ fun MessageBox(
 }
 
 @Composable
+fun OfflineBanner() {
+    Text(
+        text = stringResource(R.string.explore_offline_banner),
+        style = MaterialTheme.typography.bodySmall,
+        color = Color(0xFF6B3FA0),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(
+                color = Color(0xFFEBDDF7),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(12.dp)
+    )
+}
+
+@Composable
 fun ExploreScreenContent(
     state: ExploreUiState,
     onSelectCategory: (Category?) -> Unit,
@@ -376,7 +394,8 @@ fun ExploreScreenContent(
             herePlace = state.herePlace,
             onSelectCategory = onSelectCategory,
             onPlaceClick = onPlaceClick,
-            onAddPlaceClick = onAddPlaceClick
+            onAddPlaceClick = onAddPlaceClick,
+            isOffline = state.isOffline
         )
     }
 }
@@ -410,6 +429,25 @@ fun ExplorePermissionPreview() {
 fun ExploreOfflinePreview() {
     ExploreScreenContent(
         state = ExploreUiState(isOffline = true),
+        onSelectCategory = { },
+        onPlaceClick = { },
+        onAddPlaceClick = { },
+        onGrantPermission = { }
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ExploreOfflineBannerPreview() {
+    ExploreScreenContent(
+        state = ExploreUiState(
+            areaLabel = "Erzurum · Merkez",
+            isOffline = true,
+            places = listOf(
+                PlaceUi(1, "Yakutiye Medresesi", Category.HISTORIC, 350, false),
+                PlaceUi(2, "Erzurum Arkeoloji Müzesi", Category.MUSEUM, 1900, false)
+            )
+        ),
         onSelectCategory = { },
         onPlaceClick = { },
         onAddPlaceClick = { },
