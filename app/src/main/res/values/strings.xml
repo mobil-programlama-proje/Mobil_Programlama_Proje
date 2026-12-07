@@ -14,6 +14,10 @@
     <string name="category_campus">Kampüs</string>
     <string name="explore_visited">Ziyaret edildi</string>
     <string name="explore_add_place">Yer ekle</string>
+    <string name="explore_offline_banner">İnternet yok, son kaydedilen yerler gösteriliyor.</string>
+    <string name="explore_refresh">Listeyi yenile</string>
+    <string name="explore_osm_attribution">Harita verisi © OpenStreetMap katkıcıları</string>
+    <string name="explore_refresh_failed_banner">Yerler şu an güncellenemedi, tekrar dene.</string>
 
     <string name="explore_loading">Yakındaki yerler aranıyor…</string>
     <string name="explore_empty">Yakınında gösterilecek bir yer bulunamadı.</string>

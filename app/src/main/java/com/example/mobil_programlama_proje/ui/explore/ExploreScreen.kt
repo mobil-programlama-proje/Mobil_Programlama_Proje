@@ -13,48 +13,63 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.mobil_programlama_proje.R
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CardDefaults
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.style.TextAlign
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import java.util.Locale
 
 @Composable
-fun ExploreHeader(areaLabel: String? = null) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.explore_title),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold
-        )
-        if (areaLabel != null) {
+fun ExploreHeader(
+    areaLabel: String? = null,
+    onRefresh: () -> Unit = { }
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = areaLabel,
-                style = MaterialTheme.typography.bodyMedium
+                text = stringResource(R.string.explore_title),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+            if (areaLabel != null) {
+                Text(
+                    text = areaLabel,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+        IconButton(onClick = onRefresh) {
+            Text(
+                text = "⟳",
+                style = MaterialTheme.typography.titleLarge
             )
         }
     }
@@ -208,7 +223,6 @@ fun PlaceCardPreview() {
     }
 }
 
-
 @Composable
 fun ExploreContent(
     places: List<PlaceUi>,
@@ -217,7 +231,11 @@ fun ExploreContent(
     herePlace: PlaceUi?,
     onSelectCategory: (Category?) -> Unit,
     onPlaceClick: (PlaceUi) -> Unit,
-    onAddPlaceClick: () -> Unit
+    onAddPlaceClick: () -> Unit,
+    isOffline: Boolean = false,
+    refreshFailed: Boolean = false,
+    onRefresh: () -> Unit = { }
+
 ) {
     Scaffold(
         floatingActionButton = {
@@ -227,7 +245,7 @@ fun ExploreContent(
         }
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
-            ExploreHeader(areaLabel = areaLabel)
+            ExploreHeader(areaLabel = areaLabel, onRefresh = onRefresh)
             if (herePlace != null) {
                 HereBanner(placeName = herePlace.name)
             }
@@ -236,6 +254,11 @@ fun ExploreContent(
                 selected = selectedCategory,
                 onSelect = onSelectCategory
             )
+            if (isOffline) {
+                OfflineBanner()
+            } else if (refreshFailed) {
+                OfflineBanner(message = stringResource(R.string.explore_refresh_failed_banner))
+            }
             Spacer(modifier = Modifier.height(8.dp))
             if (places.isEmpty()) {
                 MessageBox(message = stringResource(R.string.explore_empty_category))
@@ -243,6 +266,17 @@ fun ExploreContent(
                 LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(places) { place ->
                         PlaceCard(place = place, onClick = { onPlaceClick(place) })
+                    }
+                    item {
+                        Text(
+                            text = stringResource(R.string.explore_osm_attribution),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        )
                     }
                 }
             }
@@ -307,7 +341,7 @@ fun formatDistance(meters: Int?): String {
     return if (meters < 1000) {
         "$meters m"
     } else {
-        String.format(Locale("tr", "TR"), "%.1f km", meters / 1000.0)
+        String.format(Locale.forLanguageTag("tr-TR"), "%.1f km", meters / 1000.0)
     }
 }
 
@@ -337,16 +371,34 @@ fun MessageBox(
 }
 
 @Composable
+fun OfflineBanner(message: String = stringResource(R.string.explore_offline_banner)) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = Color(0xFF6B3FA0),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(
+                color = Color(0xFFEBDDF7),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .padding(12.dp)
+    )
+}
+
+@Composable
 fun ExploreScreenContent(
     state: ExploreUiState,
     onSelectCategory: (Category?) -> Unit,
     onPlaceClick: (PlaceUi) -> Unit,
     onAddPlaceClick: () -> Unit,
-    onGrantPermission: () -> Unit
+    onGrantPermission: () -> Unit,
+    onRefresh: () -> Unit = { }
 ) {
     when {
         state.needsLocationPermission -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(
                 message = stringResource(R.string.explore_permission_message),
                 buttonText = stringResource(R.string.explore_permission_button),
@@ -355,17 +407,17 @@ fun ExploreScreenContent(
         }
 
         state.isLoading -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(message = stringResource(R.string.explore_loading))
         }
 
         state.places.isEmpty() && state.selectedCategory == null && state.isOffline -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(message = stringResource(R.string.explore_offline))
         }
 
         state.places.isEmpty() && state.selectedCategory == null -> Column {
-            ExploreHeader(areaLabel = state.areaLabel)
+            ExploreHeader(areaLabel = state.areaLabel, onRefresh = onRefresh)
             MessageBox(message = stringResource(R.string.explore_empty))
         }
 
@@ -376,7 +428,11 @@ fun ExploreScreenContent(
             herePlace = state.herePlace,
             onSelectCategory = onSelectCategory,
             onPlaceClick = onPlaceClick,
-            onAddPlaceClick = onAddPlaceClick
+            onAddPlaceClick = onAddPlaceClick,
+            isOffline = state.isOffline,
+            refreshFailed = state.refreshFailed,
+            onRefresh = onRefresh
+
         )
     }
 }
@@ -410,6 +466,25 @@ fun ExplorePermissionPreview() {
 fun ExploreOfflinePreview() {
     ExploreScreenContent(
         state = ExploreUiState(isOffline = true),
+        onSelectCategory = { },
+        onPlaceClick = { },
+        onAddPlaceClick = { },
+        onGrantPermission = { }
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ExploreOfflineBannerPreview() {
+    ExploreScreenContent(
+        state = ExploreUiState(
+            areaLabel = "Erzurum · Merkez",
+            isOffline = true,
+            places = listOf(
+                PlaceUi(1, "Yakutiye Medresesi", Category.HISTORIC, 350, false),
+                PlaceUi(2, "Erzurum Arkeoloji Müzesi", Category.MUSEUM, 1900, false)
+            )
+        ),
         onSelectCategory = { },
         onPlaceClick = { },
         onAddPlaceClick = { },
