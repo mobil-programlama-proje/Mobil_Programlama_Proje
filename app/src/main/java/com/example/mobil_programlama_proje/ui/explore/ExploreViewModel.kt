@@ -50,6 +50,9 @@ class ExploreViewModel(
     ) { places, visitedIds, category, location, screenFlags ->
         val sortedPlaces = places
             .map { place -> place.toUi(location, visitedIds) }
+            .filter { place ->
+                place.distanceMeters == null || place.distanceMeters <= NEARBY_RADIUS_METERS
+            }
             .sortedWith(compareBy(nullsLast<Int>()) { it.distanceMeters })
         ExploreUiState(
             herePlace = sortedPlaces.firstOrNull { place ->
@@ -106,6 +109,7 @@ class ExploreViewModel(
 
     companion object {
         private const val HERE_RADIUS_METERS = 100
+        private const val NEARBY_RADIUS_METERS = 1500
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
