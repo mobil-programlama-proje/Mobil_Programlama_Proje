@@ -233,7 +233,9 @@ fun ExploreContent(
     onPlaceClick: (PlaceUi) -> Unit,
     onAddPlaceClick: () -> Unit,
     isOffline: Boolean = false,
+    refreshFailed: Boolean = false,
     onRefresh: () -> Unit = { }
+
 ) {
     Scaffold(
         floatingActionButton = {
@@ -254,6 +256,8 @@ fun ExploreContent(
             )
             if (isOffline) {
                 OfflineBanner()
+            } else if (refreshFailed) {
+                OfflineBanner(message = stringResource(R.string.explore_refresh_failed_banner))
             }
             Spacer(modifier = Modifier.height(8.dp))
             if (places.isEmpty()) {
@@ -367,9 +371,9 @@ fun MessageBox(
 }
 
 @Composable
-fun OfflineBanner() {
+fun OfflineBanner(message: String = stringResource(R.string.explore_offline_banner)) {
     Text(
-        text = stringResource(R.string.explore_offline_banner),
+        text = message,
         style = MaterialTheme.typography.bodySmall,
         color = Color(0xFF6B3FA0),
         modifier = Modifier
@@ -426,7 +430,9 @@ fun ExploreScreenContent(
             onPlaceClick = onPlaceClick,
             onAddPlaceClick = onAddPlaceClick,
             isOffline = state.isOffline,
+            refreshFailed = state.refreshFailed,
             onRefresh = onRefresh
+
         )
     }
 }

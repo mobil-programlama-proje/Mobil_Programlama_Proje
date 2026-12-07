@@ -10,7 +10,8 @@ data class ExploreUiState(
     val isLoading: Boolean = false,
     val needsLocationPermission: Boolean = false,
     val isOffline: Boolean = false,
-    val errorMessage: String? = null
+    val refreshFailed: Boolean = false,
+    val errorMessage: String? = null,
 )
 
 data class PlaceUi(

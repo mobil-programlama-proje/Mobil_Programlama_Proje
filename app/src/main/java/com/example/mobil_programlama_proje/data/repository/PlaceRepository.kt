@@ -7,14 +7,21 @@ import com.example.mobil_programlama_proje.data.local.dao.VisitDao
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONException
 import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 
-/** Yenilemenin sonucu: yeni veri çekildi, önbellek yeterliydi ya da internete ulaşılamadı. */
-enum class RefreshResult { FRESH, FROM_CACHE, OFFLINE }
+/**
+ * Yenilemenin sonucu:
+ * FRESH: yeni veri çekildi, FROM_CACHE: önbellek yeterliydi,
+ * OFFLINE: internet yok, FAILED: internet var ama Overpass'tan veri alınamadı.
+ */
+enum class RefreshResult { FRESH, FROM_CACHE, OFFLINE, FAILED }
 
 /**
  * Yer verilerinin tek erişim noktası. Ekran yerleri her zaman veritabanından okur;
@@ -41,7 +48,7 @@ class PlaceRepository(
         if (!force && isCacheValid(lat, lon)) return RefreshResult.FROM_CACHE
 
         return try {
-            val places = overpassClient.fetchNearbyPlaces(lat, lon)
+            val places = fetchWithRetry(lat, lon)
             placeDao.deleteSamplePlaces()
             placeDao.insertAll(places)
             prefs.edit()
@@ -50,11 +57,38 @@ class PlaceRepository(
                 .putString(KEY_LON, lon.toString())
                 .apply()
             RefreshResult.FRESH
+        } catch (e: UnknownHostException) {
+            RefreshResult.OFFLINE // alan adı çözülemiyor: internet yok
+        } catch (e: ConnectException) {
+            RefreshResult.OFFLINE // sunucuya hiç bağlanılamadı
         } catch (e: IOException) {
-            RefreshResult.OFFLINE
+            RefreshResult.FAILED // zaman aşımı, sunucu hatası gibi
         } catch (e: JSONException) {
-            RefreshResult.OFFLINE
+            RefreshResult.FAILED // cevap geldi ama okunamadı
         }
+    }
+
+    /**
+     * Overpass'a istek atar. Sunucu kaynaklı bir hata olursa bir kez daha dener.
+     * İnternet yoksa tekrar denemez, hatayı hemen yukarı atar.
+     */
+    private suspend fun fetchWithRetry(lat: Double, lon: Double): List<PlaceEntity> {
+        var lastError: Exception? = null
+        repeat(MAX_ATTEMPTS) { attempt ->
+            try {
+                return overpassClient.fetchNearbyPlaces(lat, lon)
+            } catch (e: UnknownHostException) {
+                throw e
+            } catch (e: ConnectException) {
+                throw e
+            } catch (e: IOException) {
+                lastError = e
+            } catch (e: JSONException) {
+                lastError = e
+            }
+            if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MS)
+        }
+        throw lastError ?: IOException("Overpass request failed")
     }
 
     private fun isCacheValid(lat: Double, lon: Double): Boolean {
@@ -88,5 +122,7 @@ class PlaceRepository(
         private const val KEY_TIME = "last_fetch_time"
         private const val KEY_LAT = "last_fetch_lat"
         private const val KEY_LON = "last_fetch_lon"
+        private const val MAX_ATTEMPTS = 2
+        private const val RETRY_DELAY_MS = 1_500L
     }
 }

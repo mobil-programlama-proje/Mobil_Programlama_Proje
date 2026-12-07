@@ -21,10 +21,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Ekranın iki durum bayrağı; combine en fazla 5 kaynak aldığı için tek kutuda tutuluyor. */
+/** Ekranın durum bayrakları; combine en fazla 5 kaynak aldığı için tek kutuda tutuluyor. */
 private data class ScreenFlags(
     val needsLocationPermission: Boolean = false,
-    val isOffline: Boolean = false
+    val isOffline: Boolean = false,
+    val refreshFailed: Boolean = false
 )
 
 /**
@@ -62,7 +63,8 @@ class ExploreViewModel(
             places = if (category == null) sortedPlaces else sortedPlaces.filter { it.category == category },
             isLoading = false,
             needsLocationPermission = screenFlags.needsLocationPermission,
-            isOffline = screenFlags.isOffline
+            isOffline = screenFlags.isOffline,
+            refreshFailed = screenFlags.refreshFailed
         )
     }.stateIn(
         scope = viewModelScope,
@@ -98,12 +100,23 @@ class ExploreViewModel(
             flags.update { it.copy(needsLocationPermission = true) }
             return
         }
-        flags.update { it.copy(needsLocationPermission = false) }
+        flags.update {
+            it.copy(
+                needsLocationPermission = false,
+                isOffline = false,
+                refreshFailed = false
+            )
+        }
         viewModelScope.launch {
             val location = locationClient.getCurrentLocation() ?: return@launch
             userLocation.value = location
             val result = placeRepository.refreshNearby(location.lat, location.lon, forceRefresh)
-            flags.update { it.copy(isOffline = result == RefreshResult.OFFLINE) }
+            flags.update {
+                it.copy(
+                    isOffline = result == RefreshResult.OFFLINE,
+                    refreshFailed = result == RefreshResult.FAILED
+                )
+            }
         }
     }
 
