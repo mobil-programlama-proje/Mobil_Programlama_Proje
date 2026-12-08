@@ -70,7 +70,7 @@ fun LessonHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = placeName,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             val subtitle = listOfNotNull(
