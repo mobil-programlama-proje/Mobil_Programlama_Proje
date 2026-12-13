@@ -15,7 +15,8 @@ class ReviewDateTest {
     @Test
     fun tomorrow_adds_exactly_24_hours_to_any_time() {
         val now = 1_797_000_000_000L
-        assertEquals(now + 24 * 60 * 60 * 1000L, ReviewDate.tomorrow(now))
+        val expected = now + 24 * 60 * 60 * 1000L
+        assertEquals(expected, ReviewDate.tomorrow(now))
     }
 
     @Test
