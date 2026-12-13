@@ -1,6 +1,6 @@
 package com.example.mobil_programlama_proje.data.repository
 
-
+import com.example.mobil_programlama_proje.algorithm.ReviewDate
 import com.example.mobil_programlama_proje.data.local.dao.VocabDao
 import com.example.mobil_programlama_proje.data.local.entity.VocabEntryEntity
 import com.example.mobil_programlama_proje.data.local.entity.VocabSource
@@ -43,13 +43,11 @@ class VocabRepository(
                 placeId = placeId,
                 source = VocabSource.LESSON,
                 box = 1,
-                nextReviewAt = System.currentTimeMillis() + ONE_DAY_MS
+                nextReviewAt = ReviewDate.tomorrow(System.currentTimeMillis())
             )
         )
         return true
     }
 
-    companion object {
-        private const val ONE_DAY_MS = 24 * 60 * 60 * 1000L
-    }
+
 }
