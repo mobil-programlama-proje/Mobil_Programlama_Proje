@@ -6,6 +6,7 @@ import com.example.mobil_programlama_proje.data.local.dao.PlaceDao
 import com.example.mobil_programlama_proje.data.local.dao.VisitDao
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
+import com.example.mobil_programlama_proje.data.local.entity.VisitEntity
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -116,6 +117,20 @@ class PlaceRepository(
         )
     }
 
+    suspend fun getPlace(id: Long): PlaceEntity? = placeDao.getById(id)
+
+    /**
+     * Yer için ziyaret kaydı atar. Aynı yer için son 6 saatte kayıt varsa atmaz.
+     * Kayıt atıldıysa true döner.
+     */
+    suspend fun recordVisitIfNeeded(placeId: Long): Boolean {
+        val now = System.currentTimeMillis()
+        val last = visitDao.lastVisitAt(placeId)
+        if (last != null && now - last < VISIT_COOLDOWN_MS) return false
+        visitDao.insert(VisitEntity(placeId = placeId, visitedAt = now))
+        return true
+    }
+
     companion object {
         private const val CACHE_DURATION_MS = 24 * 60 * 60 * 1000L
         private const val CACHE_DISTANCE_METERS = 300
@@ -124,5 +139,7 @@ class PlaceRepository(
         private const val KEY_LON = "last_fetch_lon"
         private const val MAX_ATTEMPTS = 2
         private const val RETRY_DELAY_MS = 1_500L
+
+        private const val VISIT_COOLDOWN_MS = 6 * 60 * 60 * 1000L
     }
 }
