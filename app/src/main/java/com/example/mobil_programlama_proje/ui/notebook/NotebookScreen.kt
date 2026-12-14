@@ -4,21 +4,34 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.mobil_programlama_proje.R
 import com.example.mobil_programlama_proje.data.local.entity.VocabSource
+import com.example.mobil_programlama_proje.ui.explore.MessageBox
 
 // Ders ekranıyla aynı ölçü ve renkler
 private val Accent = Color(0xFF6B3FA0)
@@ -194,6 +208,101 @@ fun VocabEntryCard(
     }
 }
 
+/** Yer filtresi: "Tüm yerler" ya da bir yer seçilir. null = Tümü. */
+@Composable
+fun PlaceFilterMenu(
+    selected: PlaceFilterUi?,
+    options: List<PlaceFilterUi>,
+    onSelected: (PlaceFilterUi?) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    val allLabel = stringResource(R.string.notebook_filter_all)
+
+    Column(modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)) {
+        OutlinedButton(
+            onClick = { open = true },
+            shape = CardShape,
+            border = BorderStroke(1.dp, Accent),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent)
+        ) {
+            Text(text = (selected?.name ?: allLabel) + "  ▾")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(text = allLabel) },
+                onClick = { open = false; onSelected(null) }
+            )
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(text = option.name) },
+                    onClick = { open = false; onSelected(option) }
+                )
+            }
+        }
+    }
+}
+
+/** Defterim ekranının tamamı. Durumu ViewModel verir, olayları yukarı bildirir. */
+@Composable
+fun NotebookScreenContent(
+    state: NotebookUiState,
+    snackbarHostState: SnackbarHostState,
+    onQueryChange: (String) -> Unit,
+    onPlaceFilterSelected: (PlaceFilterUi?) -> Unit,
+    onEntryClick: (Long) -> Unit,
+    onEditClick: (VocabEntryUi) -> Unit,
+    onDeleteClick: (VocabEntryUi) -> Unit,
+    onAddClick: () -> Unit
+) {
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAddClick,
+                containerColor = Accent,
+                contentColor = Color.White
+            ) {
+                Text(text = stringResource(R.string.notebook_add_word))
+            }
+        }
+    ) { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding)) {
+            NotebookHeader(totalCount = state.totalCount)
+            NotebookSearchField(query = state.query, onQueryChange = onQueryChange)
+            PlaceFilterMenu(
+                selected = state.placeFilter,
+                options = state.placeOptions,
+                onSelected = onPlaceFilterSelected
+            )
+            NotebookDueCard(dueCount = state.dueCount)
+
+            val noFilter = state.query.isBlank() && state.placeFilter == null
+            when {
+                state.isLoading ->
+                    MessageBox(message = stringResource(R.string.notebook_loading))
+
+                state.entries.isEmpty() && noFilter && state.totalCount == 0 ->
+                    MessageBox(message = stringResource(R.string.notebook_empty))
+
+                state.entries.isEmpty() ->
+                    MessageBox(message = stringResource(R.string.notebook_no_results))
+
+                else -> LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+                    items(state.entries, key = { it.id }) { entry ->
+                        VocabEntryCard(
+                            entry = entry,
+                            expanded = state.expandedEntryId == entry.id,
+                            onClick = { onEntryClick(entry.id) },
+                            onEdit = { onEditClick(entry) },
+                            onDelete = { onDeleteClick(entry) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 // ---------- Önizlemeler ----------
 
 private val previewEntry = VocabEntryUi(
@@ -205,6 +314,39 @@ private val previewEntry = VocabEntryUi(
     source = VocabSource.LESSON,
     box = 2
 )
+
+private val notebookPreviewState = NotebookUiState(
+    totalCount = 3,
+    dueCount = 2,
+    placeOptions = listOf(PlaceFilterUi(1, "Yakutiye Medresesi")),
+    entries = listOf(
+        previewEntry,
+        previewEntry.copy(
+            id = 2, english = "ticket", turkish = "bilet", note = null,
+            placeName = null, source = VocabSource.MANUAL, box = 1
+        ),
+        previewEntry.copy(
+            id = 3, english = "castle", turkish = "kale", note = null,
+            source = VocabSource.HUNT, box = 3
+        )
+    ),
+    expandedEntryId = 2,
+    isLoading = false
+)
+
+@Composable
+private fun PreviewNotebook(state: NotebookUiState) {
+    NotebookScreenContent(
+        state = state,
+        snackbarHostState = remember { SnackbarHostState() },
+        onQueryChange = { },
+        onPlaceFilterSelected = { },
+        onEntryClick = { },
+        onEditClick = { },
+        onDeleteClick = { },
+        onAddClick = { }
+    )
+}
 
 @Preview(showBackground = true, name = "Başlık ve arama")
 @Composable
@@ -222,9 +364,29 @@ fun VocabEntryCardPreview() {
     Column {
         VocabEntryCard(previewEntry, expanded = false, onClick = { }, onEdit = { }, onDelete = { })
         VocabEntryCard(
-            previewEntry.copy(id = 2, english = "ticket", turkish = "bilet", note = null,
-                placeName = null, source = VocabSource.MANUAL, box = 1),
+            previewEntry.copy(
+                id = 2, english = "ticket", turkish = "bilet", note = null,
+                placeName = null, source = VocabSource.MANUAL, box = 1
+            ),
             expanded = true, onClick = { }, onEdit = { }, onDelete = { }
         )
     }
 }
+
+@Preview(showBackground = true, name = "Defter dolu")
+@Composable
+fun NotebookFullPreview() = PreviewNotebook(notebookPreviewState)
+
+@Preview(showBackground = true, name = "Defter boş")
+@Composable
+fun NotebookEmptyPreview() = PreviewNotebook(NotebookUiState(isLoading = false))
+
+@Preview(showBackground = true, name = "Sonuç yok")
+@Composable
+fun NotebookNoResultsPreview() = PreviewNotebook(
+    NotebookUiState(totalCount = 5, query = "xyz", isLoading = false)
+)
+
+@Preview(showBackground = true, name = "Yükleniyor")
+@Composable
+fun NotebookLoadingPreview() = PreviewNotebook(NotebookUiState())
