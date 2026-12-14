@@ -2,6 +2,8 @@ package com.example.mobil_programlama_proje.data.repository
 
 import com.example.mobil_programlama_proje.algorithm.ReviewDate
 import com.example.mobil_programlama_proje.data.local.dao.VocabDao
+import com.example.mobil_programlama_proje.data.local.dao.VocabWithPlace
+import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
 import com.example.mobil_programlama_proje.data.local.entity.VocabEntryEntity
 import com.example.mobil_programlama_proje.data.local.entity.VocabSource
 import kotlinx.coroutines.flow.Flow
@@ -49,5 +51,71 @@ class VocabRepository(
         return true
     }
 
+    // ---------- Defterim (E5) ----------
+
+    /** Defterdeki bütün kelimeler, öğrenildiği yerin adıyla (en yeni en üstte). */
+    fun observeNotebook(): Flow<List<VocabWithPlace>> = vocabDao.observeAllWithPlace()
+
+    /** Defterdeki toplam kelime sayısı ("24 kelime"). */
+    fun observeCount(): Flow<Int> = vocabDao.observeCount()
+
+    /** Tekrar zamanı gelmiş kelime sayısı ("7 kelime seni bekliyor"). Ekran açıldığı ana göre hesaplanır. */
+    fun observeDueCount(): Flow<Int> = vocabDao.observeDueCount(System.currentTimeMillis())
+
+    /** Defterde kelimesi olan yerler (yer filtresi menüsü için). */
+    fun observePlacesWithVocab(): Flow<List<PlaceEntity>> = vocabDao.observePlacesWithVocab()
+
+    /**
+     * Elle kelime ekler: yer yok, 1. kutu, tekrar tarihi yarın.
+     * Alanlardan biri boşsa ya da kelime defterde zaten varsa eklemez ve false döner.
+     */
+    suspend fun addManual(english: String, turkish: String, note: String?): Boolean {
+        val cleanEnglish = english.trim()
+        val cleanTurkish = turkish.trim()
+        if (cleanEnglish.isEmpty() || cleanTurkish.isEmpty()) return false
+        if (vocabDao.countByEnglish(cleanEnglish) > 0) return false
+        vocabDao.insert(
+            VocabEntryEntity(
+                english = cleanEnglish,
+                turkish = cleanTurkish,
+                note = note?.trim()?.ifEmpty { null },
+                placeId = null,
+                source = VocabSource.MANUAL,
+                box = 1,
+                nextReviewAt = ReviewDate.tomorrow(System.currentTimeMillis())
+            )
+        )
+        return true
+    }
+    /**
+     * Kelimenin İngilizce, Türkçe ve notunu günceller.
+     * Kutu, tekrar tarihi, yer ve kaynak olduğu gibi kalır. Başarılıysa true döner.
+     */
+    suspend fun editEntry(id: Long, english: String, turkish: String, note: String?): Boolean {
+        val cleanEnglish = english.trim()
+        val cleanTurkish = turkish.trim()
+        if (cleanEnglish.isEmpty() || cleanTurkish.isEmpty()) return false
+        val entry = vocabDao.getById(id) ?: return false
+        vocabDao.update(
+            entry.copy(
+                english = cleanEnglish,
+                turkish = cleanTurkish,
+                note = note?.trim()?.ifEmpty { null }
+            )
+        )
+        return true
+    }
+
+    /** Kelimeyi siler ve silinen kaydı döndürür. ViewModel bunu "Geri al" için saklar. */
+    suspend fun deleteEntry(id: Long): VocabEntryEntity? {
+        val entry = vocabDao.getById(id) ?: return null
+        vocabDao.delete(entry)
+        return entry
+    }
+
+    /** Silinen kelimeyi aynı id, kutu ve tarihlerle geri koyar ("Geri al"). */
+    suspend fun restoreEntry(entry: VocabEntryEntity) {
+        vocabDao.insert(entry)
+    }
 
 }

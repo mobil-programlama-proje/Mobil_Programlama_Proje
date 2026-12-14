@@ -6,6 +6,7 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
 import com.example.mobil_programlama_proje.data.local.entity.VocabEntryEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -81,4 +82,25 @@ interface VocabDao {
 
     @Delete
     suspend fun delete(entry: VocabEntryEntity)
+
+
+    // ---------- Defterim (E5) ----------
+
+    /** Defterde kelimesi olan yerler, ada göre sıralı. Yer filtresi menüsü için. */
+    @Query(
+        """
+        SELECT DISTINCT places.* FROM places
+        INNER JOIN vocab_entries ON vocab_entries.placeId = places.id
+        ORDER BY places.name
+        """
+    )
+    fun observePlacesWithVocab(): Flow<List<PlaceEntity>>
+
+    /** Defterde aynı İngilizce kelime var mı? Elle eklemede tekrarı önlemek için. */
+    @Query("SELECT COUNT(*) FROM vocab_entries WHERE LOWER(english) = LOWER(:english)")
+    suspend fun countByEnglish(english: String): Int
+
+    /** Tek bir kaydı getirir. Düzenleme ve silme için. */
+    @Query("SELECT * FROM vocab_entries WHERE id = :id")
+    suspend fun getById(id: Long): VocabEntryEntity?
 }
