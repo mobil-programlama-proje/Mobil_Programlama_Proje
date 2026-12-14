@@ -76,7 +76,7 @@ fun ExploreHeader(
 }
 
 @Composable
-fun HereBanner(placeName: String) {
+fun HereBanner(placeName: String, onStartLesson: () -> Unit = { }) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -101,7 +101,7 @@ fun HereBanner(placeName: String) {
             )
         }
         Button(
-            onClick = { },
+            onClick = onStartLesson,
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.White,
                 contentColor = Color(0xFF6B3FA0)
@@ -234,8 +234,8 @@ fun ExploreContent(
     onAddPlaceClick: () -> Unit,
     isOffline: Boolean = false,
     refreshFailed: Boolean = false,
-    onRefresh: () -> Unit = { }
-
+    onRefresh: () -> Unit = { },
+    onStartLesson: (PlaceUi) -> Unit = { }
 ) {
     Scaffold(
         floatingActionButton = {
@@ -247,7 +247,10 @@ fun ExploreContent(
         Column(modifier = Modifier.padding(innerPadding)) {
             ExploreHeader(areaLabel = areaLabel, onRefresh = onRefresh)
             if (herePlace != null) {
-                HereBanner(placeName = herePlace.name)
+                HereBanner(
+                    placeName = herePlace.name,
+                    onStartLesson = { onStartLesson(herePlace) }
+                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             CategoryChipRow(
@@ -394,7 +397,8 @@ fun ExploreScreenContent(
     onPlaceClick: (PlaceUi) -> Unit,
     onAddPlaceClick: () -> Unit,
     onGrantPermission: () -> Unit,
-    onRefresh: () -> Unit = { }
+    onRefresh: () -> Unit = { },
+    onStartLesson: (PlaceUi) -> Unit = { }
 ) {
     when {
         state.needsLocationPermission -> Column {
@@ -431,8 +435,8 @@ fun ExploreScreenContent(
             onAddPlaceClick = onAddPlaceClick,
             isOffline = state.isOffline,
             refreshFailed = state.refreshFailed,
-            onRefresh = onRefresh
-
+            onRefresh = onRefresh,
+            onStartLesson = onStartLesson
         )
     }
 }
