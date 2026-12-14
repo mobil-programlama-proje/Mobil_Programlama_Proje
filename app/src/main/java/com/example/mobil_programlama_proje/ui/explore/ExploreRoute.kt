@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  */
 @Composable
 fun ExploreRoute(
+    onOpenLesson: (Long) -> Unit,
     viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -36,10 +37,7 @@ fun ExploreRoute(
         ExploreScreenContent(
             state = state,
             onSelectCategory = viewModel::onCategorySelected,
-            onPlaceClick = { place ->
-                // Ders ekranı gelene kadar yalnızca yerin adı gösterilir
-                Toast.makeText(context, place.name, Toast.LENGTH_SHORT).show()
-            },
+            onPlaceClick = { place -> onOpenLesson(place.id) },
             onAddPlaceClick = {
                 // Yer ekle ekranı (E4) gelince bağlanacak
             },
