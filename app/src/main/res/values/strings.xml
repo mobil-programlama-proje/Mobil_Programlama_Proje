@@ -25,4 +25,8 @@
     <string name="explore_permission_button">İzin ver</string>
     <string name="explore_offline">İnternet yok. Yer listesi güncellenemedi.</string>
     <string name="explore_empty_category">Bu kategoride yer bulunamadı.</string>
+
+
+    <string name="lesson_added_toast">Deftere eklendi</string>
+    <string name="lesson_no_map_app">Harita uygulaması bulunamadı</string>
 </resources>

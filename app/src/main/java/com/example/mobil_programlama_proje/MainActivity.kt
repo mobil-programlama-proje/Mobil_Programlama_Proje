@@ -1,5 +1,5 @@
 package com.example.mobil_programlama_proje
-
+import com.example.mobil_programlama_proje.ui.navigation.AppNavHost
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Mobil_Programlama_ProjeTheme {
-                ExploreRoute()
+                AppNavHost()
             }
         }
     }
