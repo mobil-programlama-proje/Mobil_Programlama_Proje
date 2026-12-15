@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shadow_title">Gölge çalışması</string>
+    <string name="shadow_progress">Cümle %1$d / %2$d</string>
+    <string name="shadow_target_label">HEDEF CÜMLE</string>
+    <string name="shadow_listen">Dinle</string>
+
+    <string name="shadow_mic_idle">Dokun ve cümleyi tekrar et</string>
+    <string name="shadow_mic_listening">Dinliyorum…</string>
+    <string name="shadow_mic_processing">Değerlendiriliyor…</string>
+    <string name="shadow_mic_start">Konuşmaya başla</string>
+    <string name="shadow_mic_stop">Dinlemeyi durdur</string>
+
+    <string name="shadow_you_said">Söylediğin: “%1$s”</string>
+    <string name="shadow_score_out_of">/ 100</string>
+    <string name="shadow_feedback_perfect">Mükemmel!</string>
+    <string name="shadow_feedback_great">Çok iyi, %1$d kelime kaldı</string>
+    <string name="shadow_feedback_good">İyi gidiyorsun, bir daha dene</string>
+    <string name="shadow_feedback_try">Dinleyip tekrar dene</string>
+
+    <string name="shadow_error_no_match">Anlaşılamadı, tekrar dene</string>
+    <string name="shadow_error_busy">Birkaç saniye bekle, sonra tekrar dene</string>
+    <string name="shadow_error_network">İnternet bağlantını kontrol et</string>
+    <string name="shadow_error_other">Bir sorun oldu, tekrar dene</string>
+
+    <string name="shadow_retry">Tekrar dene</string>
+    <string name="shadow_next">Sonraki cümle</string>
+    <string name="shadow_finish">Bitir</string>
+
+    <string name="shadow_loading">Cümleler hazırlanıyor…</string>
+    <string name="shadow_empty">Bu yer için kalıp cümle yok.</string>
+    <string name="shadow_permission_message">Cümleyi tekrar edebilmen için mikrofon izni gerekiyor.</string>
+    <string name="shadow_permission_button">İzin ver</string>
+    <string name="shadow_no_recognition">Bu cihazda konuşma tanıma kullanılamıyor.</string>
+</resources>
