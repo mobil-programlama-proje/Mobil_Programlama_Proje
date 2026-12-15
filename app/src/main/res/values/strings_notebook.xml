@@ -27,4 +27,9 @@
     <string name="notebook_cancel">Vazgeç</string>
     <string name="notebook_delete_confirm_title">Kelime silinsin mi?</string>
     <string name="notebook_delete_confirm_message">“%1$s” defterden silinsin mi?</string>
+    <string name="notebook_deleted">“%1$s” silindi</string>
+    <string name="notebook_undo">Geri al</string>
+    <string name="notebook_already_exists">“%1$s” zaten defterinde</string>
+    <string name="nav_explore">Keşfet</string>
+    <string name="nav_notebook">Defterim</string>
 </resources>
