@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notebook_title">Defterim</string>
+    <string name="notebook_count">%1$d kelime</string>
+    <string name="notebook_search_hint">İngilizce ya da Türkçe ara</string>
+    <string name="notebook_filter_all">Tüm yerler</string>
+    <string name="notebook_due_title">%1$d kelime seni bekliyor</string>
+    <string name="notebook_due_button">Tekrara başla</string>
+    <string name="notebook_box">Kutu %1$d</string>
+    <string name="notebook_no_place">Yer yok</string>
+    <string name="notebook_source_lesson">Ders</string>
+    <string name="notebook_source_hunt">Nesne avı</string>
+    <string name="notebook_source_manual">Elle eklendi</string>
+    <string name="notebook_edit">Düzenle</string>
+    <string name="notebook_delete">Sil</string>
+    <string name="notebook_empty">Defterin boş. Derslerden kelime ekleyebilir ya da kendin yazabilirsin.</string>
+    <string name="notebook_no_results">Sonuç bulunamadı.</string>
+    <string name="notebook_loading">Defter yükleniyor…</string>
+    <string name="notebook_add_word">Kelime ekle</string>
+
+    <string name="notebook_dialog_add_title">Kelime ekle</string>
+    <string name="notebook_dialog_edit_title">Kelimeyi düzenle</string>
+    <string name="notebook_field_english">İngilizce</string>
+    <string name="notebook_field_turkish">Türkçe</string>
+    <string name="notebook_field_note">Not (isteğe bağlı)</string>
+    <string name="notebook_save">Kaydet</string>
+    <string name="notebook_cancel">Vazgeç</string>
+    <string name="notebook_delete_confirm_title">Kelime silinsin mi?</string>
+    <string name="notebook_delete_confirm_message">“%1$s” defterden silinsin mi?</string>
+</resources>
