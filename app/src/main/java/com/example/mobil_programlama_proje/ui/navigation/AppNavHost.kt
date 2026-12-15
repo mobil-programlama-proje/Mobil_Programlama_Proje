@@ -1,17 +1,34 @@
 package com.example.mobil_programlama_proje.ui.navigation
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.mobil_programlama_proje.R
 import com.example.mobil_programlama_proje.ui.explore.ExploreRoute
 import com.example.mobil_programlama_proje.ui.lesson.LessonRoute
+import com.example.mobil_programlama_proje.ui.notebook.NotebookRoute
+import androidx.annotation.DrawableRes
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 
 object Routes {
     const val EXPLORE = "explore"
+    const val NOTEBOOK = "notebook"
     const val LESSON = "lesson"
     const val LESSON_PLACE_ID = "placeId"
     const val LESSON_PATTERN = "$LESSON/{$LESSON_PLACE_ID}"
@@ -19,26 +36,68 @@ object Routes {
     fun lesson(placeId: Long) = "$LESSON/$placeId"
 }
 
-/** Uygulamanın ekranlar arası geçiş haritası. */
+/** Alt menüdeki sekmeler. Alt menü yalnızca bu ekranlarda görünür, Ders ekranında gizlenir. */
+private enum class BottomTab(val route: String, @DrawableRes val icon: Int, @StringRes val label: Int) {
+    EXPLORE(Routes.EXPLORE, R.drawable.ic_explore, R.string.nav_explore),
+    NOTEBOOK(Routes.NOTEBOOK, R.drawable.ic_notebook, R.string.nav_notebook)
+}
+
+/** Uygulamanın ekranlar arası geçiş haritası ve alt menü. */
 @Composable
 fun AppNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = BottomTab.entries.any { it.route == currentRoute }
 
-    NavHost(
-        navController = navController,
-        startDestination = Routes.EXPLORE,
-        modifier = modifier
-    ) {
-        composable(Routes.EXPLORE) {
-            ExploreRoute(
-                onOpenLesson = { placeId -> navController.navigate(Routes.lesson(placeId)) }
-            )
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    BottomTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentRoute == tab.route,
+                            onClick = {
+                                navController.navigate(tab.route) {
+                                    // Sekmeler arasında geçerken geri yığını şişmesin, ekranlar durumunu korusun
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(painter = painterResource(tab.icon), contentDescription = null) },
+                            label = { Text(text = stringResource(tab.label)) }
+                        )
+                    }
+                }
+            }
         }
-        composable(
-            route = Routes.LESSON_PATTERN,
-            arguments = listOf(navArgument(Routes.LESSON_PLACE_ID) { type = NavType.LongType })
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.EXPLORE,
+            // Kenar boşlukları burada bir kez uygulanır, ekranlar tekrar eklemesin
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
-            LessonRoute(onBack = { navController.popBackStack() })
+            composable(Routes.EXPLORE) {
+                ExploreRoute(
+                    onOpenLesson = { placeId -> navController.navigate(Routes.lesson(placeId)) }
+                )
+            }
+            composable(Routes.NOTEBOOK) {
+                NotebookRoute()
+            }
+            composable(
+                route = Routes.LESSON_PATTERN,
+                arguments = listOf(navArgument(Routes.LESSON_PLACE_ID) { type = NavType.LongType })
+            ) {
+                LessonRoute(onBack = { navController.popBackStack() })
+            }
         }
     }
 }
