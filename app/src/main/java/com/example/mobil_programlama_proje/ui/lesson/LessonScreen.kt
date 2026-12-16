@@ -201,7 +201,8 @@ fun LessonItemRow(
 fun LessonBottomBar(
     onShadowingClick: () -> Unit,
     onObjectHuntClick: () -> Unit,
-    enabled: Boolean
+    shadowingEnabled: Boolean,
+    objectHuntEnabled: Boolean
 ) {
     Row(
         modifier = Modifier
@@ -211,7 +212,7 @@ fun LessonBottomBar(
     ) {
         Button(
             onClick = onShadowingClick,
-            enabled = enabled,
+            enabled = shadowingEnabled,
             shape = CardShape,
             colors = ButtonDefaults.buttonColors(containerColor = Accent),
             modifier = Modifier
@@ -222,9 +223,9 @@ fun LessonBottomBar(
         }
         OutlinedButton(
             onClick = onObjectHuntClick,
-            enabled = enabled,
+            enabled = objectHuntEnabled,
             shape = CardShape,
-            border = BorderStroke(1.5.dp, if (enabled) Accent else CardBorder),
+            border = BorderStroke(1.5.dp, if (objectHuntEnabled) Accent else CardBorder),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent),
             modifier = Modifier
                 .weight(1f)
@@ -261,7 +262,8 @@ fun LessonScreenContent(
             LessonBottomBar(
                 onShadowingClick = onShadowingClick,
                 onObjectHuntClick = onObjectHuntClick,
-                enabled = false // Gölge ve Nesne avı ekranları gelince true olacak
+                shadowingEnabled = state.phrases.isNotEmpty(),
+                objectHuntEnabled = false // Nesne avı ekranı gelince açılacak
             )
         }
     ) { innerPadding ->

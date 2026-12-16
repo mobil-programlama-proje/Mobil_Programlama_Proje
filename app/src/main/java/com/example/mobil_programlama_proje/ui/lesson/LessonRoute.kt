@@ -21,6 +21,7 @@ import com.example.mobil_programlama_proje.R
 @Composable
 fun LessonRoute(
     onBack: () -> Unit,
+    onOpenShadowing: () -> Unit,
     viewModel: LessonViewModel = viewModel(factory = LessonViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -50,7 +51,7 @@ fun LessonRoute(
             },
             onSpeak = viewModel::onSpeak,
             onAddToNotebook = viewModel::onAddToNotebook,
-            onShadowingClick = { },
+            onShadowingClick = onOpenShadowing,
             onObjectHuntClick = { }
         )
     }
