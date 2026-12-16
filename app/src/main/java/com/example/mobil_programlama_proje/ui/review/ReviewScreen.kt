@@ -3,14 +3,15 @@ package com.example.mobil_programlama_proje.ui.review
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.mobil_programlama_proje.R
+import com.example.mobil_programlama_proje.ui.explore.MessageBox
+import com.example.mobil_programlama_proje.ui.theme.Mobil_Programlama_ProjeTheme
 
 // Diğer ekranlarla aynı ölçü ve renkler
 private val Accent = Color(0xFF6B3FA0)
@@ -254,6 +258,97 @@ fun ReviewActions(
     }
 }
 
+/** Bitiş özeti: "7 kelimeden 5'ini bildin" ve Defterim'e dön butonu. */
+@Composable
+fun ReviewFinishedCard(total: Int, knownCount: Int, onClose: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(ScreenPadding)
+    ) {
+        Text(
+            text = stringResource(R.string.review_finished_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = stringResource(R.string.review_finished_summary, total, knownCount),
+            style = MaterialTheme.typography.titleMedium,
+            color = Accent,
+            textAlign = TextAlign.Center
+        )
+        Button(
+            onClick = onClose,
+            shape = CardShape,
+            colors = ButtonDefaults.buttonColors(containerColor = Accent),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Text(text = stringResource(R.string.review_finish_button))
+        }
+    }
+}
+
+/** Tekrar ekranının tamamı. Durumu ViewModel verir, olayları yukarı bildirir. */
+@Composable
+fun ReviewScreenContent(
+    state: ReviewUiState,
+    onClose: () -> Unit,
+    onSpeak: () -> Unit,
+    onShowAnswer: () -> Unit,
+    onKnown: () -> Unit,
+    onUnknown: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            ReviewHeader(
+                position = state.position,
+                total = if (state.isFinished) 0 else state.total,
+                onClose = onClose
+            )
+        },
+        bottomBar = {
+            if (!state.isLoading && !state.isFinished && state.card != null) {
+                ReviewActions(
+                    answerShown = state.isAnswerShown,
+                    knownOutcome = state.knownOutcome,
+                    unknownOutcome = state.unknownOutcome,
+                    onShowAnswer = onShowAnswer,
+                    onKnown = onKnown,
+                    onUnknown = onUnknown
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            val card = state.card
+            when {
+                state.isLoading -> MessageBox(message = stringResource(R.string.review_loading))
+
+                state.isFinished -> ReviewFinishedCard(
+                    total = state.total,
+                    knownCount = state.knownCount,
+                    onClose = onClose
+                )
+
+                card == null -> MessageBox(message = stringResource(R.string.review_empty))
+
+                else -> Column(modifier = Modifier.padding(top = 12.dp)) {
+                    ReviewCard(
+                        card = card,
+                        answerShown = state.isAnswerShown,
+                        speechEnabled = state.isSpeechAvailable,
+                        onSpeak = onSpeak
+                    )
+                }
+            }
+        }
+    }
+}
+
 // ---------- Önizlemeler ----------
 
 private val previewCard = ReviewCardUi(
@@ -264,6 +359,22 @@ private val previewCard = ReviewCardUi(
     placeName = "Erzurum Arkeoloji Müzesi",
     box = 3
 )
+
+private val reviewPreviewState = ReviewUiState(
+    position = 2,
+    total = 7,
+    card = previewCard,
+    isLoading = false,
+    knownOutcome = ReviewOutcomeUi(box = 4, days = 8),
+    unknownOutcome = ReviewOutcomeUi(box = 1, days = 1)
+)
+
+@Composable
+private fun PreviewReview(state: ReviewUiState) {
+    Mobil_Programlama_ProjeTheme {
+        ReviewScreenContent(state, { }, { }, { }, { }, { })
+    }
+}
 
 @Preview(showBackground = true, name = "Başlık")
 @Composable
@@ -287,3 +398,25 @@ fun ReviewCardOpenPreview() = Column {
         onShowAnswer = { }, onKnown = { }, onUnknown = { }
     )
 }
+
+@Preview(showBackground = true, name = "Ekran kapalı")
+@Composable
+fun ReviewScreenClosedPreview() = PreviewReview(reviewPreviewState)
+
+@Preview(showBackground = true, name = "Ekran cevap açık")
+@Composable
+fun ReviewScreenOpenPreview() = PreviewReview(reviewPreviewState.copy(isAnswerShown = true))
+
+@Preview(showBackground = true, name = "Bitti")
+@Composable
+fun ReviewFinishedPreview() = PreviewReview(
+    reviewPreviewState.copy(card = null, isFinished = true, knownCount = 5)
+)
+
+@Preview(showBackground = true, name = "Kart yok")
+@Composable
+fun ReviewEmptyPreview() = PreviewReview(ReviewUiState(isLoading = false))
+
+@Preview(showBackground = true, name = "Yükleniyor")
+@Composable
+fun ReviewLoadingPreview() = PreviewReview(ReviewUiState())
