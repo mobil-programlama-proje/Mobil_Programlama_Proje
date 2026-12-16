@@ -5,6 +5,7 @@ import com.example.mobil_programlama_proje.data.local.AppDatabase
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
 import com.example.mobil_programlama_proje.data.repository.ContentRepository
 import com.example.mobil_programlama_proje.data.repository.PlaceRepository
+import com.example.mobil_programlama_proje.data.repository.ShadowRepository
 import com.example.mobil_programlama_proje.data.repository.VocabRepository
 import com.example.mobil_programlama_proje.platform.LocationClient
 
@@ -17,6 +18,8 @@ interface AppContainer {
     val locationClient: LocationClient
     val contentRepository: ContentRepository
     val vocabRepository: VocabRepository
+
+    val shadowRepository: ShadowRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -44,5 +47,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val vocabRepository: VocabRepository by lazy {
         VocabRepository(vocabDao = database.vocabDao())
+    }
+
+    override val shadowRepository: ShadowRepository by lazy {
+        ShadowRepository(shadowAttemptDao = database.shadowAttemptDao())
     }
 }
