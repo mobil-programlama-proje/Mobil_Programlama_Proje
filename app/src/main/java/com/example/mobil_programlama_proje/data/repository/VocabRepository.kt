@@ -1,6 +1,7 @@
 package com.example.mobil_programlama_proje.data.repository
 
 import com.example.mobil_programlama_proje.algorithm.ReviewDate
+import com.example.mobil_programlama_proje.algorithm.LeitnerScheduler
 import com.example.mobil_programlama_proje.data.local.dao.VocabDao
 import com.example.mobil_programlama_proje.data.local.dao.VocabWithPlace
 import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
@@ -116,6 +117,28 @@ class VocabRepository(
     /** Silinen kelimeyi aynı id, kutu ve tarihlerle geri koyar ("Geri al"). */
     suspend fun restoreEntry(entry: VocabEntryEntity) {
         vocabDao.insert(entry)
+    }
+
+    // ---------- Tekrar (E6) ----------
+
+    /** Tekrar zamanı gelmiş kelimeler, yer adıyla; en eskisi önce, en fazla [limit] tane. */
+    suspend fun getDueCards(now: Long, limit: Int): List<VocabWithPlace> =
+        vocabDao.getDue(now, limit)
+
+    /**
+     * Tekrar cevabını kaydeder: Leitner kuralına göre yeni kutu ve yeni tekrar tarihi.
+     * Yeni kutuyu döndürür; kelime bulunamazsa null.
+     */
+    suspend fun applyReview(id: Long, known: Boolean): Int? {
+        val entry = vocabDao.getById(id) ?: return null
+        val newBox = LeitnerScheduler.nextBox(entry.box, known)
+        vocabDao.update(
+            entry.copy(
+                box = newBox,
+                nextReviewAt = LeitnerScheduler.nextReviewAt(System.currentTimeMillis(), newBox)
+            )
+        )
+        return newBox
     }
 
 }
