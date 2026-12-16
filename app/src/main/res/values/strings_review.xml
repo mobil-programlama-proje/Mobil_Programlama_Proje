@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Tekrar</string>
+    <string name="review_close">Kapat</string>
+    <string name="review_progress">%1$d / %2$d</string>
+    <string name="review_learned_at">%1$s\'nde öğrendin</string>
+    <string name="review_no_place">Elle eklediğin kelime</string>
+    <string name="review_box">Kutu %1$d</string>
+    <string name="review_show_answer">Cevabı göster</string>
+    <string name="review_unknown">Bilemedim</string>
+    <string name="review_known">Bildim</string>
+    <string name="review_outcome_tomorrow">Kutu %1$d · yarın tekrar</string>
+    <string name="review_outcome_days">Kutu %1$d · %2$d gün sonra</string>
+    <string name="review_finished_title">Tekrar bitti</string>
+    <string name="review_finished_summary">%1$d kelimeden %2$d\'ini bildin</string>
+    <string name="review_finish_button">Defterim\'e dön</string>
+    <string name="review_empty">Bugün tekrar edilecek kelime yok.</string>
+    <string name="review_loading">Kartlar hazırlanıyor…</string>
+    <string name="review_speak">Sesli oku</string>
+</resources>
