@@ -25,6 +25,7 @@ import com.example.mobil_programlama_proje.ui.notebook.NotebookRoute
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
+import com.example.mobil_programlama_proje.ui.shadow.ShadowRoute
 
 object Routes {
     const val EXPLORE = "explore"
@@ -34,6 +35,11 @@ object Routes {
     const val LESSON_PATTERN = "$LESSON/{$LESSON_PLACE_ID}"
 
     fun lesson(placeId: Long) = "$LESSON/$placeId"
+
+    const val SHADOW = "shadow"
+    const val SHADOW_PATTERN = "$SHADOW/{$LESSON_PLACE_ID}"
+
+    fun shadow(placeId: Long) = "$SHADOW/$placeId"
 }
 
 /** Alt menüdeki sekmeler. Alt menü yalnızca bu ekranlarda görünür, Ders ekranında gizlenir. */
@@ -95,8 +101,18 @@ fun AppNavHost(modifier: Modifier = Modifier) {
             composable(
                 route = Routes.LESSON_PATTERN,
                 arguments = listOf(navArgument(Routes.LESSON_PLACE_ID) { type = NavType.LongType })
+            ) { backStackEntry ->
+                val placeId = backStackEntry.arguments?.getLong(Routes.LESSON_PLACE_ID) ?: return@composable
+                LessonRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenShadowing = { navController.navigate(Routes.shadow(placeId)) }
+                )
+            }
+            composable(
+                route = Routes.SHADOW_PATTERN,
+                arguments = listOf(navArgument(Routes.LESSON_PLACE_ID) { type = NavType.LongType })
             ) {
-                LessonRoute(onBack = { navController.popBackStack() })
+                ShadowRoute(onBack = { navController.popBackStack() })
             }
         }
     }
