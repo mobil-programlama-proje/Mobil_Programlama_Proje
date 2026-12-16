@@ -30,9 +30,11 @@ private sealed interface NotebookDialog {
 /**
  * Defterim ekranını ViewModel'e bağlar: durumu ekrana verir, ekle/düzenle/sil pencerelerini açar,
  * silindikten sonra "Geri al" şeridini, aynı kelime eklenmek istenirse uyarıyı gösterir.
+ * "Tekrara başla" butonuna basılınca onStartReview çağrılır (Tekrar ekranına geçiş yukarıda yapılır).
  */
 @Composable
 fun NotebookRoute(
+    onStartReview: () -> Unit,
     viewModel: NotebookViewModel = viewModel(factory = NotebookViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -79,7 +81,8 @@ fun NotebookRoute(
             onEntryClick = viewModel::onEntryClick,
             onEditClick = { entry -> dialog = NotebookDialog.Edit(entry) },
             onDeleteClick = { entry -> dialog = NotebookDialog.Delete(entry) },
-            onAddClick = { dialog = NotebookDialog.Add }
+            onAddClick = { dialog = NotebookDialog.Add },
+            onStartReview = onStartReview
         )
     }
 

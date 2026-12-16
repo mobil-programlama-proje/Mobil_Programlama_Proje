@@ -86,9 +86,9 @@ fun NotebookSearchField(query: String, onQueryChange: (String) -> Unit) {
     )
 }
 
-/** Tekrarı gelen kelime sayısı kartı. dueCount 0 ise hiç çizilmez. Buton şimdilik pasif. */
+/** Tekrarı gelen kelime sayısı kartı. dueCount 0 ise hiç çizilmez. Butona basınca onStartReview çağrılır. */
 @Composable
-fun NotebookDueCard(dueCount: Int) {
+fun NotebookDueCard(dueCount: Int, onStartReview: () -> Unit) { // DEĞİŞTİ: onStartReview eklendi
     if (dueCount <= 0) return
     Card(
         shape = CardShape,
@@ -111,8 +111,7 @@ fun NotebookDueCard(dueCount: Int) {
                 modifier = Modifier.weight(1f)
             )
             Button(
-                onClick = { },
-                enabled = false, // Tekrar ekranı (E6) gelince açılacak
+                onClick = onStartReview, // DEĞİŞTİ: artık Tekrar ekranını açar, "enabled = false" satırı silindi
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
                     contentColor = Accent
@@ -252,7 +251,8 @@ fun NotebookScreenContent(
     onEntryClick: (Long) -> Unit,
     onEditClick: (VocabEntryUi) -> Unit,
     onDeleteClick: (VocabEntryUi) -> Unit,
-    onAddClick: () -> Unit
+    onAddClick: () -> Unit,
+    onStartReview: () -> Unit // DEĞİŞTİ: yeni parametre
 ) {
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -274,7 +274,7 @@ fun NotebookScreenContent(
                 options = state.placeOptions,
                 onSelected = onPlaceFilterSelected
             )
-            NotebookDueCard(dueCount = state.dueCount)
+            NotebookDueCard(dueCount = state.dueCount, onStartReview = onStartReview) // DEĞİŞTİ
 
             val noFilter = state.query.isBlank() && state.placeFilter == null
             when {
@@ -344,7 +344,8 @@ private fun PreviewNotebook(state: NotebookUiState) {
         onEntryClick = { },
         onEditClick = { },
         onDeleteClick = { },
-        onAddClick = { }
+        onAddClick = { },
+        onStartReview = { } // DEĞİŞTİ
     )
 }
 
@@ -354,7 +355,7 @@ fun NotebookTopPreview() {
     Column {
         NotebookHeader(totalCount = 24)
         NotebookSearchField(query = "", onQueryChange = { })
-        NotebookDueCard(dueCount = 7)
+        NotebookDueCard(dueCount = 7, onStartReview = { }) // DEĞİŞTİ
     }
 }
 

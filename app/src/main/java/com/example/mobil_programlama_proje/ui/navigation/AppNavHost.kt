@@ -1,8 +1,10 @@
 package com.example.mobil_programlama_proje.ui.navigation
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -10,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -22,14 +25,13 @@ import com.example.mobil_programlama_proje.R
 import com.example.mobil_programlama_proje.ui.explore.ExploreRoute
 import com.example.mobil_programlama_proje.ui.lesson.LessonRoute
 import com.example.mobil_programlama_proje.ui.notebook.NotebookRoute
-import androidx.annotation.DrawableRes
-import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
+import com.example.mobil_programlama_proje.ui.review.ReviewRoute
 import com.example.mobil_programlama_proje.ui.shadow.ShadowRoute
 
 object Routes {
     const val EXPLORE = "explore"
     const val NOTEBOOK = "notebook"
+    const val REVIEW = "review"
     const val LESSON = "lesson"
     const val LESSON_PLACE_ID = "placeId"
     const val LESSON_PATTERN = "$LESSON/{$LESSON_PLACE_ID}"
@@ -42,7 +44,7 @@ object Routes {
     fun shadow(placeId: Long) = "$SHADOW/$placeId"
 }
 
-/** Alt menüdeki sekmeler. Alt menü yalnızca bu ekranlarda görünür, Ders ekranında gizlenir. */
+/** Alt menüdeki sekmeler. Alt menü yalnızca bu ekranlarda görünür, Ders, Gölge ve Tekrar ekranlarında gizlenir. */
 private enum class BottomTab(val route: String, @DrawableRes val icon: Int, @StringRes val label: Int) {
     EXPLORE(Routes.EXPLORE, R.drawable.ic_explore, R.string.nav_explore),
     NOTEBOOK(Routes.NOTEBOOK, R.drawable.ic_notebook, R.string.nav_notebook)
@@ -96,7 +98,13 @@ fun AppNavHost(modifier: Modifier = Modifier) {
                 )
             }
             composable(Routes.NOTEBOOK) {
-                NotebookRoute()
+                NotebookRoute(
+                    onStartReview = { navController.navigate(Routes.REVIEW) }
+                )
+            }
+            composable(Routes.REVIEW) {
+                // ✕ ve bitiş butonu: bir önceki ekrana (Defterim) dön
+                ReviewRoute(onClose = { navController.popBackStack() })
             }
             composable(
                 route = Routes.LESSON_PATTERN,
