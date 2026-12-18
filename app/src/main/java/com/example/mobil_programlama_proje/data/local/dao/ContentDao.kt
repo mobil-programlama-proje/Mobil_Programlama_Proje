@@ -18,4 +18,7 @@ interface ContentDao {
 
     @Query("SELECT COUNT(*) FROM content_items")
     suspend fun count(): Int
+
+    @Query("DELETE FROM content_items")
+    suspend fun deleteAll()
 }

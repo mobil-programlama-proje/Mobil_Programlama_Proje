@@ -50,7 +50,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val contentRepository: ContentRepository by lazy {
         ContentRepository(
             contentDao = database.contentDao(),
-            assets = context.applicationContext.assets
+            assets = context.applicationContext.assets,
+            prefs = context.applicationContext.getSharedPreferences("content_meta", Context.MODE_PRIVATE)
         )
     }
 
