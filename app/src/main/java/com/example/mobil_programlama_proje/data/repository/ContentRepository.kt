@@ -12,7 +12,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-
+import com.example.mobil_programlama_proje.algorithm.ContentPicker
+import kotlinx.coroutines.flow.map
+import java.util.TimeZone
 /**
  * Ders içeriğinin (kelime ve kalıp cümleler) tek erişim noktası.
  * İçerik content.json dosyasından yüklenir. Dosyada bir sürüm numarası vardır:
@@ -49,6 +51,19 @@ class ContentRepository(
         }
     }
 
+    /**
+     * Bir kategorinin bugünkü içeriği: havuzdan günün kelimeleri ve kalıp cümleleri.
+     * Aynı gün hep aynı seçim gelir, ertesi gün değişir. Ders ve Gölge ekranları bunu kullanır.
+     */
+    fun observeDailyByCategory(category: Category): Flow<List<ContentItemEntity>> =
+        contentDao.observeByCategory(category).map { all ->
+            val now = System.currentTimeMillis()
+            val day = ContentPicker.dayNumber(now, TimeZone.getDefault().getOffset(now))
+            val seed = day * 31 + category.ordinal
+            val words = ContentPicker.pick(all.filter { it.type == ContentType.WORD }, WORDS_PER_DAY, seed)
+            val phrases = ContentPicker.pick(all.filter { it.type == ContentType.PHRASE }, PHRASES_PER_DAY, seed)
+            words + phrases
+        }
     /** Eski içeriği silip yenisini koyar ve sürümü kaydeder. Defterdeki kelimelere dokunmaz. */
     private suspend fun applyContent(content: ParsedContent) {
         contentDao.deleteAll()
@@ -74,5 +89,8 @@ class ContentRepository(
     companion object {
         private const val CONTENT_FILE = "content.json"
         private const val KEY_VERSION = "content_version"
+
+        private const val WORDS_PER_DAY = 10
+        private const val PHRASES_PER_DAY = 5
     }
 }
