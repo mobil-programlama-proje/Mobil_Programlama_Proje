@@ -35,4 +35,7 @@ interface VisitDao {
         """
     )
     fun observeVisitedPlaces(): Flow<List<VisitedPlace>>
+
+    @Query("DELETE FROM visits")
+    suspend fun deleteAll()
 }

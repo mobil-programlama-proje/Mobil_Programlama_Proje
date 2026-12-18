@@ -121,4 +121,7 @@ interface VocabDao {
         """
     )
     fun observeWordCountsByPlace(): Flow<List<PlaceWordCount>>
+
+    @Query("DELETE FROM vocab_entries")
+    suspend fun deleteAll()
 }
