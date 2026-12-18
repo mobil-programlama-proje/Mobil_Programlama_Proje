@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Gölge Rehber</string>
+    <string name="login_subtitle">Gezdiğin yerlerde İngilizce öğren</string>
+    <string name="login_email">E-posta</string>
+    <string name="login_password">Şifre</string>
+    <string name="login_password_hint">En az 6 karakter</string>
+    <string name="login_show">Göster</string>
+    <string name="login_hide">Gizle</string>
+    <string name="login_sign_in">Giriş yap</string>
+    <string name="login_sign_up">Kayıt ol</string>
+    <string name="login_switch_to_sign_up">Hesabın yok mu? Kayıt ol</string>
+    <string name="login_switch_to_sign_in">Zaten hesabın var mı? Giriş yap</string>
+    <string name="login_info">Defterin hesabında saklanır; telefon değişse de kaybolmaz.</string>
+
+    <string name="login_error_invalid_email">E-posta adresi geçerli değil.</string>
+    <string name="login_error_invalid_credentials">E-posta ya da şifre hatalı.</string>
+    <string name="login_error_email_in_use">Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.</string>
+    <string name="login_error_weak_password">Şifre en az 6 karakter olmalı.</string>
+    <string name="login_error_network">İnternet bağlantını kontrol et.</string>
+    <string name="login_error_other">Bir sorun oldu, tekrar dene.</string>
+</resources>
