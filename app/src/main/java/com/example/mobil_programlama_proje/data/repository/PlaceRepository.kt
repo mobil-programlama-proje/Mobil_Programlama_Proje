@@ -8,6 +8,7 @@ import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.PlaceEntity
 import com.example.mobil_programlama_proje.data.local.entity.VisitEntity
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
+import com.example.mobil_programlama_proje.data.remote.UserCloudStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,8 @@ class PlaceRepository(
     private val placeDao: PlaceDao,
     private val visitDao: VisitDao,
     private val overpassClient: OverpassClient,
-    private val prefs: SharedPreferences
+    private val prefs: SharedPreferences,
+    private val cloud: UserCloudStore
 ) {
 
     fun observePlaces(): Flow<List<PlaceEntity>> = placeDao.observeAll()
@@ -121,13 +123,16 @@ class PlaceRepository(
 
     /**
      * Yer için ziyaret kaydı atar. Aynı yer için son 6 saatte kayıt varsa atmaz.
-     * Kayıt atıldıysa true döner.
+     * İlk ziyaretse pasaport damgası buluta da yazılır. Kayıt atıldıysa true döner.
      */
     suspend fun recordVisitIfNeeded(placeId: Long): Boolean {
         val now = System.currentTimeMillis()
         val last = visitDao.lastVisitAt(placeId)
         if (last != null && now - last < VISIT_COOLDOWN_MS) return false
         visitDao.insert(VisitEntity(placeId = placeId, visitedAt = now))
+        if (last == null) {
+            placeDao.getById(placeId)?.let { cloud.saveVisit(it, now) }
+        }
         return true
     }
 
