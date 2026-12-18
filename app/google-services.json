@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "855093468705",
+    "project_id": "golge-rehber-37d61",
+    "storage_bucket": "golge-rehber-37d61.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:855093468705:android:3cdd3d7b645f69c28c4d60",
+        "android_client_info": {
+          "package_name": "com.example.mobil_programlama_proje"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIWNOctu_614hrYkyhTv9SdDtOL0hH1Tg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
