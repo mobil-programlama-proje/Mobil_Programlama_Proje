@@ -196,43 +196,23 @@ fun LessonItemRow(
     }
 }
 
-/** Alt butonlar. Gölge ve Nesne avı ekranları gelene kadar pasif. */
+/** Alt buton: Gölge çalışmasına geçer. Kalıp cümle yoksa pasif. */
 @Composable
 fun LessonBottomBar(
     onShadowingClick: () -> Unit,
-    onObjectHuntClick: () -> Unit,
-    shadowingEnabled: Boolean,
-    objectHuntEnabled: Boolean
+    shadowingEnabled: Boolean
 ) {
-    Row(
+    Button(
+        onClick = onShadowingClick,
+        enabled = shadowingEnabled,
+        shape = CardShape,
+        colors = ButtonDefaults.buttonColors(containerColor = Accent),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ScreenPadding, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = ScreenPadding, vertical = 16.dp)
+            .height(52.dp)
     ) {
-        Button(
-            onClick = onShadowingClick,
-            enabled = shadowingEnabled,
-            shape = CardShape,
-            colors = ButtonDefaults.buttonColors(containerColor = Accent),
-            modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
-        ) {
-            Text(text = stringResource(R.string.lesson_shadowing))
-        }
-        OutlinedButton(
-            onClick = onObjectHuntClick,
-            enabled = objectHuntEnabled,
-            shape = CardShape,
-            border = BorderStroke(1.5.dp, if (objectHuntEnabled) Accent else CardBorder),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent),
-            modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
-        ) {
-            Text(text = stringResource(R.string.lesson_object_hunt))
-        }
+        Text(text = stringResource(R.string.lesson_shadowing))
     }
 }
 
@@ -244,8 +224,7 @@ fun LessonScreenContent(
     onOpenMap: () -> Unit,
     onSpeak: (String) -> Unit,
     onAddToNotebook: (LessonItemUi) -> Unit,
-    onShadowingClick: () -> Unit,
-    onObjectHuntClick: () -> Unit
+    onShadowingClick: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -261,9 +240,7 @@ fun LessonScreenContent(
         bottomBar = {
             LessonBottomBar(
                 onShadowingClick = onShadowingClick,
-                onObjectHuntClick = onObjectHuntClick,
-                shadowingEnabled = state.phrases.isNotEmpty(),
-                objectHuntEnabled = false // Nesne avı ekranı gelince açılacak
+                shadowingEnabled = state.phrases.isNotEmpty()
             )
         }
     ) { innerPadding ->
@@ -343,7 +320,7 @@ private fun PreviewScreen(state: LessonUiState) {
         LessonScreenContent(
             state = state,
             onBack = {}, onOpenMap = {}, onSpeak = {}, onAddToNotebook = {},
-            onShadowingClick = {}, onObjectHuntClick = {}
+            onShadowingClick = {}
         )
     }
 }
