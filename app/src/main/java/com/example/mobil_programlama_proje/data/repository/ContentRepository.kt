@@ -64,7 +64,7 @@ class ContentRepository(
     suspend fun updateFromRemote() {
         try {
             val remote = parseContent(remoteClient.fetchContentJson())
-            if (remote.items.isEmpty()) return
+            if (!isComplete(remote.items)) return   // eksik dosya gelirse eski içerik korunur
             withContext(Dispatchers.IO) {
                 syncMutex.withLock {
                     if (remote.version > prefs.getInt(KEY_VERSION, 0)) applyContent(remote)
@@ -98,7 +98,16 @@ class ContentRepository(
         contentDao.replaceAll(content.items)
         prefs.edit().putInt(KEY_VERSION, content.version).apply()
     }
-
+    /**
+     * İnternetten gelen listenin her kategoride günlük ders için yeterli kelime ve cümlesi var mı?
+     * Eksik bir dosya gelirse bir kategorinin dersi boş kalmasın diye reddedilir.
+     */
+    private fun isComplete(items: List<ContentItemEntity>): Boolean =
+        Category.values().all { category ->
+            val inCategory = items.filter { it.category == category }
+            inCategory.count { it.type == ContentType.WORD } >= WORDS_PER_DAY &&
+                    inCategory.count { it.type == ContentType.PHRASE } >= PHRASES_PER_DAY
+        }
     private fun parseContent(json: String): ParsedContent {
         val root = JSONObject(json)
         val array = root.getJSONArray("items")
