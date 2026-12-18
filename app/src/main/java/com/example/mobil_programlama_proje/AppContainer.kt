@@ -8,7 +8,7 @@ import com.example.mobil_programlama_proje.data.repository.PlaceRepository
 import com.example.mobil_programlama_proje.data.repository.ShadowRepository
 import com.example.mobil_programlama_proje.data.repository.VocabRepository
 import com.example.mobil_programlama_proje.platform.LocationClient
-
+import com.example.mobil_programlama_proje.data.remote.ContentRemoteClient
 /**
  * Uygulama bağımlılık deposu: veritabanı ve Repository'leri bir kez oluşturur,
  * ViewModel'ler ihtiyaç duydukları Repository'yi buradan alır.
@@ -51,7 +51,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
         ContentRepository(
             contentDao = database.contentDao(),
             assets = context.applicationContext.assets,
-            prefs = context.applicationContext.getSharedPreferences("content_meta", Context.MODE_PRIVATE)
+            prefs = context.applicationContext.getSharedPreferences("content_meta", Context.MODE_PRIVATE),
+            remoteClient = ContentRemoteClient()
         )
     }
 
