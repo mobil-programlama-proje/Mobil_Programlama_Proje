@@ -1,5 +1,6 @@
 package com.example.mobil_programlama_proje.data.repository
 
+import android.content.SharedPreferences
 import android.content.res.AssetManager
 import com.example.mobil_programlama_proje.data.local.dao.ContentDao
 import com.example.mobil_programlama_proje.data.local.entity.Category
@@ -7,27 +8,57 @@ import com.example.mobil_programlama_proje.data.local.entity.ContentItemEntity
 import com.example.mobil_programlama_proje.data.local.entity.ContentType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Ders içeriğinin (kelime ve kalıp cümleler) tek erişim noktası.
- * İçerik uygulamayla gelen content.json dosyasından ilk açılışta veritabanına yüklenir.
+ * İçerik content.json dosyasından yüklenir. Dosyada bir sürüm numarası vardır:
+ * numara telefondakinden büyükse içerik yeniden yüklenir, böylece dosyayı değiştirince telefon da güncellenir.
  */
 class ContentRepository(
     private val contentDao: ContentDao,
-    private val assets: AssetManager
+    private val assets: AssetManager,
+    private val prefs: SharedPreferences
 ) {
+
+    /** Aynı anda iki ekran yüklemeye kalkarsa içerik iki kez eklenmesin. */
+    private val syncMutex = Mutex()
+
+    /** İçeriğe bir sürüm ve kelime/cümle listesi: dosyadan okunan hali. */
+    private class ParsedContent(val version: Int, val items: List<ContentItemEntity>)
 
     fun observeByCategory(category: Category): Flow<List<ContentItemEntity>> =
         contentDao.observeByCategory(category)
 
-    /** Tablo boşsa content.json'u okuyup yükler. Dolu ise hiçbir şey yapmaz. */
-    suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
-        if (contentDao.count() > 0) return@withContext
+    /** Eski adı korunuyor, ViewModel'ler bunu çağırıyor. Artık sürüm kontrolü yapar. */
+    suspend fun seedIfEmpty() = syncContent()
 
-        val json = assets.open(CONTENT_FILE).bufferedReader().use { it.readText() }
-        val array = JSONArray(json)
+    /** Tablo boşsa ya da dosyadaki sürüm telefondakinden büyükse içeriği yükler, yoksa hiçbir şey yapmaz. */
+    suspend fun syncContent() {
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock {
+                val installedVersion = prefs.getInt(KEY_VERSION, 0)
+                val json = assets.open(CONTENT_FILE).bufferedReader().use { it.readText() }
+                val bundled = parseContent(json)
+                if (bundled.version <= installedVersion && contentDao.count() > 0) return@withLock
+                applyContent(bundled)
+            }
+        }
+    }
+
+    /** Eski içeriği silip yenisini koyar ve sürümü kaydeder. Defterdeki kelimelere dokunmaz. */
+    private suspend fun applyContent(content: ParsedContent) {
+        contentDao.deleteAll()
+        contentDao.insertAll(content.items)
+        prefs.edit().putInt(KEY_VERSION, content.version).apply()
+    }
+
+    private fun parseContent(json: String): ParsedContent {
+        val root = JSONObject(json)
+        val array = root.getJSONArray("items")
         val items = (0 until array.length()).map { index ->
             val obj = array.getJSONObject(index)
             ContentItemEntity(
@@ -37,10 +68,11 @@ class ContentRepository(
                 turkish = obj.getString("turkish")
             )
         }
-        contentDao.insertAll(items)
+        return ParsedContent(version = root.getInt("version"), items = items)
     }
 
     companion object {
         private const val CONTENT_FILE = "content.json"
+        private const val KEY_VERSION = "content_version"
     }
 }
