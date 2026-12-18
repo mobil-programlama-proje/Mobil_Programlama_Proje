@@ -1,14 +1,17 @@
 package com.example.mobil_programlama_proje
-import com.example.mobil_programlama_proje.data.repository.PassportRepository
+
 import android.content.Context
 import com.example.mobil_programlama_proje.data.local.AppDatabase
+import com.example.mobil_programlama_proje.data.remote.ContentRemoteClient
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
+import com.example.mobil_programlama_proje.data.repository.AdminRepository
 import com.example.mobil_programlama_proje.data.repository.ContentRepository
+import com.example.mobil_programlama_proje.data.repository.PassportRepository
 import com.example.mobil_programlama_proje.data.repository.PlaceRepository
 import com.example.mobil_programlama_proje.data.repository.ShadowRepository
 import com.example.mobil_programlama_proje.data.repository.VocabRepository
 import com.example.mobil_programlama_proje.platform.LocationClient
-import com.example.mobil_programlama_proje.data.remote.ContentRemoteClient
+
 /**
  * Uygulama bağımlılık deposu: veritabanı ve Repository'leri bir kez oluşturur,
  * ViewModel'ler ihtiyaç duydukları Repository'yi buradan alır.
@@ -18,10 +21,9 @@ interface AppContainer {
     val locationClient: LocationClient
     val contentRepository: ContentRepository
     val vocabRepository: VocabRepository
-
     val shadowRepository: ShadowRepository
-
     val passportRepository: PassportRepository
+    val adminRepository: AdminRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -34,15 +36,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
             overpassClient = OverpassClient(),
             prefs = context.applicationContext.getSharedPreferences("place_cache", Context.MODE_PRIVATE)
         )
-
-
     }
+
     override val passportRepository: PassportRepository by lazy {
         PassportRepository(
             visitDao = database.visitDao(),
             vocabDao = database.vocabDao()
         )
     }
+
     override val locationClient: LocationClient by lazy {
         LocationClient(context.applicationContext)
     }
@@ -62,5 +64,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val shadowRepository: ShadowRepository by lazy {
         ShadowRepository(shadowAttemptDao = database.shadowAttemptDao())
+    }
+
+    override val adminRepository: AdminRepository by lazy {
+        AdminRepository(remoteClient = ContentRemoteClient())
     }
 }
