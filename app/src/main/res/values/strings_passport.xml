@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_title">Pasaport</string>
+    <string name="passport_subtitle">Gittiğin yerler ve orada öğrendiklerin</string>
+    <string name="passport_visited">ziyaret edilen yer</string>
+    <string name="passport_words">öğrenilen kelime</string>
+    <string name="passport_stamps">Damgalar</string>
+    <string name="passport_stamp_info">%1$s · %2$d kelime</string>
+    <string name="passport_explore_new">Yeni bir yer keşfet</string>
+    <string name="passport_loading">Pasaport hazırlanıyor…</string>
+    <string name="passport_empty">Henüz bir yer ziyaret etmedin. Bir yerin 100 m yakınında ders açınca damgası buraya eklenir.</string>
+    <string name="passport_empty_button">Keşfet\'e git</string>
+</resources>
