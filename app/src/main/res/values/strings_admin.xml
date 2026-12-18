@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_admin">Yönetici</string>
+
+    <string name="admin_title">Yönetici paneli</string>
+    <string name="admin_subtitle">Sürüm %1$d · %2$d kayıt</string>
+    <string name="admin_loading">İçerik yükleniyor…</string>
+    <string name="admin_load_failed">İçerik yüklenemedi. İnternet bağlantını kontrol et.</string>
+    <string name="admin_retry">Tekrar dene</string>
+    <string name="admin_seed_message">İçerik henüz Firestore\'da yok. İlk yüklemeyi GitHub\'daki listeden yapabilirsin.</string>
+    <string name="admin_seed_button">GitHub\'dan ilk yükleme</string>
+
+    <string name="admin_search">Ara</string>
+    <string name="admin_add">Ekle</string>
+    <string name="admin_edit">Düzenle</string>
+    <string name="admin_delete">Sil</string>
+    <string name="admin_type_word">Kelime</string>
+    <string name="admin_type_phrase">Cümle</string>
+    <string name="admin_counts">%1$d kelime · %2$d cümle</string>
+    <string name="admin_empty">Bu kategoride kayıt yok.</string>
+
+    <string name="admin_add_title">Yeni kayıt</string>
+    <string name="admin_edit_title">Kaydı düzenle</string>
+    <string name="admin_english">İngilizce</string>
+    <string name="admin_turkish">Türkçe</string>
+    <string name="admin_save">Kaydet</string>
+    <string name="admin_cancel">Vazgeç</string>
+    <string name="admin_delete_title">Silinsin mi?</string>
+    <string name="admin_delete_message">\"%1$s\" listeden silinecek. Telefonlar bir sonraki güncellemede bunu alır.</string>
+
+    <string name="admin_msg_saved">Kaydedildi, yeni sürüm yayında.</string>
+    <string name="admin_msg_save_failed">Kaydedilemedi. İnternet bağlantını kontrol et.</string>
+    <string name="admin_msg_seeded">İlk yükleme tamamlandı.</string>
+    <string name="admin_msg_seed_failed">İlk yükleme başarısız oldu.</string>
+    <string name="admin_msg_duplicate">Bu kayıt zaten var.</string>
+
+    <string name="admin_msg_too_few">Her kategoride en az %1$d kelime ve %2$d cümle kalmalı. İşlem yapılmadı.</string>
+</resources>

@@ -10,8 +10,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -22,7 +27,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.mobil_programlama_proje.GolgeRehberApplication
 import com.example.mobil_programlama_proje.R
+import com.example.mobil_programlama_proje.ui.admin.AdminRoute
 import com.example.mobil_programlama_proje.ui.explore.ExploreRoute
 import com.example.mobil_programlama_proje.ui.lesson.LessonRoute
 import com.example.mobil_programlama_proje.ui.notebook.NotebookRoute
@@ -35,6 +42,7 @@ object Routes {
     const val EXPLORE = "explore"
     const val NOTEBOOK = "notebook"
     const val PASSPORT = "passport"
+    const val ADMIN = "admin"   // yalnızca yöneticilere görünür
 
     // Alt menüsüz ekranlar
     const val REVIEW = "review"
@@ -67,7 +75,16 @@ fun AppNavHost(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = BottomTab.entries.any { it.route == currentRoute }
+
+    // Giriş yapan kişi yönetici mi? Evetse alt menüye "Yönetici" sekmesi eklenir.
+    val context = LocalContext.current
+    val adminRepository = remember {
+        (context.applicationContext as GolgeRehberApplication).container.adminRepository
+    }
+    var isAdmin by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { isAdmin = adminRepository.isAdmin() }
+
+    val showBottomBar = BottomTab.entries.any { it.route == currentRoute } || currentRoute == Routes.ADMIN
 
     Scaffold(
         modifier = modifier,
@@ -80,6 +97,14 @@ fun AppNavHost(
                             onClick = { navController.navigateToTab(tab.route) },
                             icon = { Icon(painter = painterResource(tab.icon), contentDescription = null) },
                             label = { Text(text = stringResource(tab.label)) }
+                        )
+                    }
+                    if (isAdmin) {
+                        NavigationBarItem(
+                            selected = currentRoute == Routes.ADMIN,
+                            onClick = { navController.navigateToTab(Routes.ADMIN) },
+                            icon = { Text(text = "⚙") },
+                            label = { Text(text = stringResource(R.string.nav_admin)) }
                         )
                     }
                 }
@@ -111,6 +136,9 @@ fun AppNavHost(
                     onExploreClick = { navController.navigateToTab(Routes.EXPLORE) },
                     onSignOut = onSignOut
                 )
+            }
+            composable(Routes.ADMIN) {
+                AdminRoute()
             }
 
             // ---------- Alt menüsüz ekranlar ----------

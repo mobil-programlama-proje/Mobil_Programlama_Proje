@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_tab_list">Liste</string>
+    <string name="admin_tab_suggestions">Öneriler</string>
+
+    <string name="sug_title">Yeni kelime önerileri</string>
+    <string name="sug_refresh">Yenile</string>
+    <string name="sug_empty">Bu kategoride bekleyen öneri yok.</string>
+    <string name="sug_load_failed">Öneriler alınamadı. İnternetini kontrol edip tekrar dene.</string>
+
+    <string name="sug_accept">Kabul</string>
+    <string name="sug_reject">Reddet</string>
+    <string name="sug_edit">Düzenle</string>
+
+    <string name="sug_dialog_title">Öneriyi düzenle</string>
+    <string name="sug_english">İngilizce</string>
+    <string name="sug_turkish">Türkçe</string>
+    <string name="sug_save_accept">Kaydet ve kabul et</string>
+    <string name="sug_cancel">Vazgeç</string>
+
+    <string name="sug_msg_accepted">Listeye eklendi.</string>
+    <string name="sug_msg_rejected">Reddedildi, bir daha önerilmeyecek.</string>
+    <string name="sug_msg_failed">İşlem yapılamadı. Tekrar dene.</string>
+
+    <string name="sug_cat_cafe">Kafe</string>
+    <string name="sug_cat_museum">Müze</string>
+    <string name="sug_cat_historic">Tarihi yer</string>
+    <string name="sug_cat_park">Park</string>
+    <string name="sug_cat_transport">Ulaşım</string>
+    <string name="sug_cat_shop">Alışveriş</string>
+    <string name="sug_cat_campus">Kampüs</string>
+</resources>

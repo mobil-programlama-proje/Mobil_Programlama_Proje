@@ -2,9 +2,11 @@ package com.example.mobil_programlama_proje
 
 import android.content.Context
 import com.example.mobil_programlama_proje.data.local.AppDatabase
+import com.example.mobil_programlama_proje.data.remote.ContentFirestoreClient
 import com.example.mobil_programlama_proje.data.remote.ContentRemoteClient
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
 import com.example.mobil_programlama_proje.data.remote.UserCloudStore
+import com.example.mobil_programlama_proje.data.repository.AdminRepository
 import com.example.mobil_programlama_proje.data.repository.ContentRepository
 import com.example.mobil_programlama_proje.data.repository.PassportRepository
 import com.example.mobil_programlama_proje.data.repository.PlaceRepository
@@ -24,6 +26,7 @@ interface AppContainer {
     val vocabRepository: VocabRepository
     val shadowRepository: ShadowRepository
     val passportRepository: PassportRepository
+    val adminRepository: AdminRepository
     val userDataSync: UserDataSync
 }
 
@@ -58,7 +61,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
             contentDao = database.contentDao(),
             assets = context.applicationContext.assets,
             prefs = context.applicationContext.getSharedPreferences("content_meta", Context.MODE_PRIVATE),
-            remoteClient = ContentRemoteClient()
+            remoteClient = ContentRemoteClient(),
+            firestoreClient = ContentFirestoreClient()
         )
     }
 
@@ -72,6 +76,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val shadowRepository: ShadowRepository by lazy {
         ShadowRepository(shadowAttemptDao = database.shadowAttemptDao())
+    }
+
+    override val adminRepository: AdminRepository by lazy {
+        AdminRepository(remoteClient = ContentRemoteClient())
     }
 
     override val userDataSync: UserDataSync by lazy {
