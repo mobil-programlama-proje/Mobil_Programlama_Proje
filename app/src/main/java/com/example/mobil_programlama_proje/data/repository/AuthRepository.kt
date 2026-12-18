@@ -33,6 +33,7 @@ class AuthRepository(
     fun isSignedIn(): Boolean = auth.currentUser != null
 
     val currentEmail: String? get() = auth.currentUser?.email
+    val currentUid: String? get() = auth.currentUser?.uid
 
     /** Giriş durumu her değiştiğinde (giriş, çıkış) yeni değer yayar. */
     fun observeSignedIn(): Flow<Boolean> = callbackFlow {

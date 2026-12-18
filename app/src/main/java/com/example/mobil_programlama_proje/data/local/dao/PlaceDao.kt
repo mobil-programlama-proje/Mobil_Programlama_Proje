@@ -39,4 +39,10 @@ interface PlaceDao {
 
     @Delete
     suspend fun delete(place: PlaceEntity)
+
+    @Query("SELECT * FROM places WHERE osmId = :osmId LIMIT 1")
+    suspend fun getByOsmId(osmId: Long): PlaceEntity?
+
+    @Query("SELECT * FROM places WHERE osmId IS NULL AND name = :name LIMIT 1")
+    suspend fun getByNameWithoutOsm(name: String): PlaceEntity?
 }

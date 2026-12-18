@@ -14,4 +14,7 @@ interface ShadowAttemptDao {
 
     @Query("SELECT * FROM shadow_attempts ORDER BY attemptedAt DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<ShadowAttemptEntity>>
+
+    @Query("DELETE FROM shadow_attempts")
+    suspend fun deleteAll()
 }
