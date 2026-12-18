@@ -15,6 +15,12 @@ data class VocabWithPlace(
     val placeName: String?
 )
 
+/** Bir yerde deftere eklenmiş kelime sayısı. Pasaport damgaları için. */
+data class PlaceWordCount(
+    val placeId: Long,
+    val wordCount: Int
+)
+
 @Dao
 interface VocabDao {
 
@@ -103,4 +109,16 @@ interface VocabDao {
     /** Tek bir kaydı getirir. Düzenleme ve silme için. */
     @Query("SELECT * FROM vocab_entries WHERE id = :id")
     suspend fun getById(id: Long): VocabEntryEntity?
+    // ---------- Pasaport (E8) ----------
+
+    /** Her yer için defterdeki kelime sayısı. Yeri olmayan (elle eklenen) kelimeler sayılmaz. */
+    @Query(
+        """
+        SELECT placeId, COUNT(*) AS wordCount
+        FROM vocab_entries
+        WHERE placeId IS NOT NULL
+        GROUP BY placeId
+        """
+    )
+    fun observeWordCountsByPlace(): Flow<List<PlaceWordCount>>
 }

@@ -1,5 +1,5 @@
 package com.example.mobil_programlama_proje
-
+import com.example.mobil_programlama_proje.data.repository.PassportRepository
 import android.content.Context
 import com.example.mobil_programlama_proje.data.local.AppDatabase
 import com.example.mobil_programlama_proje.data.remote.OverpassClient
@@ -20,6 +20,8 @@ interface AppContainer {
     val vocabRepository: VocabRepository
 
     val shadowRepository: ShadowRepository
+
+    val passportRepository: PassportRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -32,8 +34,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
             overpassClient = OverpassClient(),
             prefs = context.applicationContext.getSharedPreferences("place_cache", Context.MODE_PRIVATE)
         )
-    }
 
+
+    }
+    override val passportRepository: PassportRepository by lazy {
+        PassportRepository(
+            visitDao = database.visitDao(),
+            vocabDao = database.vocabDao()
+        )
+    }
     override val locationClient: LocationClient by lazy {
         LocationClient(context.applicationContext)
     }
