@@ -1,5 +1,6 @@
 package com.example.mobil_programlama_proje.ui.admin
 
+import com.example.mobil_programlama_proje.data.repository.ContentRules
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -328,12 +329,15 @@ private fun EntryDialog(
 }
 
 @Composable
-private fun messageText(message: AdminMessage): String = stringResource(
-    when (message) {
-        AdminMessage.SAVED -> R.string.admin_msg_saved
-        AdminMessage.SAVE_FAILED -> R.string.admin_msg_save_failed
-        AdminMessage.SEEDED -> R.string.admin_msg_seeded
-        AdminMessage.SEED_FAILED -> R.string.admin_msg_seed_failed
-        AdminMessage.DUPLICATE -> R.string.admin_msg_duplicate
-    }
-)
+private fun messageText(message: AdminMessage): String = when (message) {
+    AdminMessage.SAVED -> stringResource(R.string.admin_msg_saved)
+    AdminMessage.SAVE_FAILED -> stringResource(R.string.admin_msg_save_failed)
+    AdminMessage.SEEDED -> stringResource(R.string.admin_msg_seeded)
+    AdminMessage.SEED_FAILED -> stringResource(R.string.admin_msg_seed_failed)
+    AdminMessage.DUPLICATE -> stringResource(R.string.admin_msg_duplicate)
+    AdminMessage.TOO_FEW -> stringResource(
+        R.string.admin_msg_too_few,
+        ContentRules.WORDS_PER_DAY,
+        ContentRules.PHRASES_PER_DAY
+    )
+}

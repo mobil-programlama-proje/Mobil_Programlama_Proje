@@ -33,4 +33,6 @@
     <string name="admin_msg_seeded">İlk yükleme tamamlandı.</string>
     <string name="admin_msg_seed_failed">İlk yükleme başarısız oldu.</string>
     <string name="admin_msg_duplicate">Bu kayıt zaten var.</string>
+
+    <string name="admin_msg_too_few">Her kategoride en az %1$d kelime ve %2$d cümle kalmalı. İşlem yapılmadı.</string>
 </resources>

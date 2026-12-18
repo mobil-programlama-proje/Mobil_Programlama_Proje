@@ -8,6 +8,7 @@ import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.ContentType
 import com.example.mobil_programlama_proje.data.remote.ContentEntry
 import com.example.mobil_programlama_proje.data.repository.AdminRepository
+import com.example.mobil_programlama_proje.data.repository.ContentRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Ekranın altında kısa süre gösterilen sonuç mesajları. */
-enum class AdminMessage { SAVED, SAVE_FAILED, SEEDED, SEED_FAILED, DUPLICATE }
+enum class AdminMessage { SAVED, SAVE_FAILED, SEEDED, SEED_FAILED, DUPLICATE, TOO_FEW }
 
 data class AdminUiState(
     val isLoading: Boolean = true,
@@ -125,6 +126,12 @@ class AdminViewModel(private val repository: AdminRepository) : ViewModel() {
 
     private fun save(newItems: List<ContentEntry>, showCategory: Category? = null) {
         if (_uiState.value.isBusy) return
+        // Liste eksik hâle gelecekse engelle (zaten eksikse işleme izin ver)
+        val current = _uiState.value.items
+        if (!ContentRules.isComplete(newItems) && ContentRules.isComplete(current)) {
+            _uiState.update { it.copy(message = AdminMessage.TOO_FEW) }
+            return
+        }
         _uiState.update { it.copy(isBusy = true, message = null) }
         viewModelScope.launch {
             try {

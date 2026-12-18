@@ -7,36 +7,37 @@ import com.example.mobil_programlama_proje.data.local.dao.ContentDao
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.ContentItemEntity
 import com.example.mobil_programlama_proje.data.local.entity.ContentType
+import com.example.mobil_programlama_proje.data.remote.ContentFirestoreClient
+import com.example.mobil_programlama_proje.data.remote.ContentJson
 import com.example.mobil_programlama_proje.data.remote.ContentRemoteClient
+import com.example.mobil_programlama_proje.data.remote.ContentSnapshot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONException
-import org.json.JSONObject
-import java.io.IOException
 import java.util.TimeZone
 
 /**
  * Ders içeriğinin (kelime ve kalıp cümleler) tek erişim noktası.
- * İçerik iki yerden gelir: uygulamadaki content.json (hazır liste) ve internetteki güncel liste.
+ * İçerik üç yerden gelebilir, bu sırayla denenir:
+ * 1. Firestore (admin panelinin yönettiği güncel liste)
+ * 2. GitHub'daki content.json (yedek)
+ * 3. Uygulamadaki hazır content.json (internet yokken)
  * Her listede bir sürüm numarası vardır: numara telefondakinden büyükse içerik yeniden yüklenir.
- * İnternet yoksa ya da bir hata olursa hazır liste kullanılmaya devam eder.
  */
 class ContentRepository(
     private val contentDao: ContentDao,
     private val assets: AssetManager,
     private val prefs: SharedPreferences,
-    private val remoteClient: ContentRemoteClient
+    private val remoteClient: ContentRemoteClient,
+    private val firestoreClient: ContentFirestoreClient
 ) {
 
     /** Aynı anda iki işlem yüklemeye kalkarsa içerik iki kez eklenmesin. */
     private val syncMutex = Mutex()
-
-    /** İçeriğin sürümü ve kelime/cümle listesi: dosyadan okunan hali. */
-    private class ParsedContent(val version: Int, val items: List<ContentItemEntity>)
 
     fun observeByCategory(category: Category): Flow<List<ContentItemEntity>> =
         contentDao.observeByCategory(category)
@@ -50,7 +51,7 @@ class ContentRepository(
             syncMutex.withLock {
                 val installedVersion = prefs.getInt(KEY_VERSION, 0)
                 val json = assets.open(CONTENT_FILE).bufferedReader().use { it.readText() }
-                val bundled = parseContent(json)
+                val bundled = ContentJson.parse(json)
                 if (bundled.version <= installedVersion && contentDao.count() > 0) return@withLock
                 applyContent(bundled)
             }
@@ -58,24 +59,15 @@ class ContentRepository(
     }
 
     /**
-     * İnternetten güncel listeyi indirir; sürümü telefondakinden büyükse uygular.
-     * İnternet yoksa, dosya bozuksa ya da liste boşsa sessizce hiçbir şey yapmaz.
+     * İnternetten güncel listeyi alır (önce Firestore, olmazsa GitHub); sürümü telefondakinden büyükse uygular.
+     * İnternet yoksa, liste bozuksa ya da eksikse sessizce hiçbir şey yapmaz.
      */
     suspend fun updateFromRemote() {
-        try {
-            val remote = parseContent(remoteClient.fetchContentJson())
-            if (!isComplete(remote.items)) return   // eksik dosya gelirse eski içerik korunur
-            withContext(Dispatchers.IO) {
-                syncMutex.withLock {
-                    if (remote.version > prefs.getInt(KEY_VERSION, 0)) applyContent(remote)
-                }
+        val remote = loadRemoteContent() ?: return
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock {
+                if (remote.version > prefs.getInt(KEY_VERSION, 0)) applyContent(remote)
             }
-        } catch (e: IOException) {
-            // internet yok ya da sunucu cevap vermedi: hazır liste kullanılır
-        } catch (e: JSONException) {
-            // dosya bozuk: eski içerik korunur
-        } catch (e: IllegalArgumentException) {
-            // bilinmeyen kategori ya da tür: eski içerik korunur
         }
     }
 
@@ -88,46 +80,51 @@ class ContentRepository(
             val now = System.currentTimeMillis()
             val day = ContentPicker.dayNumber(now, TimeZone.getDefault().getOffset(now))
             val seed = day * 31 + category.ordinal
-            val words = ContentPicker.pick(all.filter { it.type == ContentType.WORD }, WORDS_PER_DAY, seed)
-            val phrases = ContentPicker.pick(all.filter { it.type == ContentType.PHRASE }, PHRASES_PER_DAY, seed)
+            val words = ContentPicker.pick(all.filter { it.type == ContentType.WORD }, ContentRules.WORDS_PER_DAY, seed)
+            val phrases = ContentPicker.pick(all.filter { it.type == ContentType.PHRASE }, ContentRules.PHRASES_PER_DAY, seed)
             words + phrases
         }
 
-    /** Eski içeriği tek işlemde yenisiyle değiştirir ve sürümü kaydeder. Defterdeki kelimelere dokunmaz. */
-    private suspend fun applyContent(content: ParsedContent) {
-        contentDao.replaceAll(content.items)
-        prefs.edit().putInt(KEY_VERSION, content.version).apply()
-    }
     /**
-     * İnternetten gelen listenin her kategoride günlük ders için yeterli kelime ve cümlesi var mı?
-     * Eksik bir dosya gelirse bir kategorinin dersi boş kalmasın diye reddedilir.
+     * Kaynakları sırayla dener, geçerli ve eksiksiz ilk listeyi döndürür.
+     * Bir kaynak çalışmazsa (internet yok, bozuk dosya, eksik kategori) sıradakine geçer.
      */
-    private fun isComplete(items: List<ContentItemEntity>): Boolean =
-        Category.values().all { category ->
-            val inCategory = items.filter { it.category == category }
-            inCategory.count { it.type == ContentType.WORD } >= WORDS_PER_DAY &&
-                    inCategory.count { it.type == ContentType.PHRASE } >= PHRASES_PER_DAY
+    private suspend fun loadRemoteContent(): ContentSnapshot? {
+        val sources: List<suspend () -> String?> = listOf(
+            { firestoreClient.fetchContentJson() },
+            { remoteClient.fetchContentJson() }
+        )
+        for (source in sources) {
+            try {
+                val json = source() ?: continue
+                val parsed = ContentJson.parse(json)
+                if (ContentRules.isComplete(parsed.items)) return parsed
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // bu kaynak çalışmadı, sıradakini dene
+            }
         }
-    private fun parseContent(json: String): ParsedContent {
-        val root = JSONObject(json)
-        val array = root.getJSONArray("items")
-        val items = (0 until array.length()).map { index ->
-            val obj = array.getJSONObject(index)
-            ContentItemEntity(
-                category = Category.valueOf(obj.getString("category")),
-                type = ContentType.valueOf(obj.getString("type")),
-                english = obj.getString("english"),
-                turkish = obj.getString("turkish")
-            )
-        }
-        return ParsedContent(version = root.getInt("version"), items = items)
+        return null
+    }
+
+    /** Eski içeriği tek işlemde yenisiyle değiştirir ve sürümü kaydeder. Defterdeki kelimelere dokunmaz. */
+    private suspend fun applyContent(content: ContentSnapshot) {
+        contentDao.replaceAll(
+            content.items.map {
+                ContentItemEntity(
+                    category = it.category,
+                    type = it.type,
+                    english = it.english,
+                    turkish = it.turkish
+                )
+            }
+        )
+        prefs.edit().putInt(KEY_VERSION, content.version).apply()
     }
 
     companion object {
         private const val CONTENT_FILE = "content.json"
         private const val KEY_VERSION = "content_version"
-
-        private const val WORDS_PER_DAY = 10
-        private const val PHRASES_PER_DAY = 5
     }
 }

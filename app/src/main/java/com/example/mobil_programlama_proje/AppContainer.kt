@@ -11,7 +11,7 @@ import com.example.mobil_programlama_proje.data.repository.PlaceRepository
 import com.example.mobil_programlama_proje.data.repository.ShadowRepository
 import com.example.mobil_programlama_proje.data.repository.VocabRepository
 import com.example.mobil_programlama_proje.platform.LocationClient
-
+import com.example.mobil_programlama_proje.data.remote.ContentFirestoreClient
 /**
  * Uygulama bağımlılık deposu: veritabanı ve Repository'leri bir kez oluşturur,
  * ViewModel'ler ihtiyaç duydukları Repository'yi buradan alır.
@@ -54,7 +54,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
             contentDao = database.contentDao(),
             assets = context.applicationContext.assets,
             prefs = context.applicationContext.getSharedPreferences("content_meta", Context.MODE_PRIVATE),
-            remoteClient = ContentRemoteClient()
+            remoteClient = ContentRemoteClient(),
+            firestoreClient = ContentFirestoreClient()
         )
     }
 
