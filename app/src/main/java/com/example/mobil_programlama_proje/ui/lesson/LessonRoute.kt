@@ -52,7 +52,6 @@ fun LessonRoute(
             onSpeak = viewModel::onSpeak,
             onAddToNotebook = viewModel::onAddToNotebook,
             onShadowingClick = onOpenShadowing,
-            onObjectHuntClick = { }
         )
     }
 }
