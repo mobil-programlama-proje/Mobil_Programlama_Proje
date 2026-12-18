@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.example.mobil_programlama_proje.ui.explore.ExploreRoute
+import com.example.mobil_programlama_proje.ui.navigation.GolgeRehberRoot
 import com.example.mobil_programlama_proje.ui.theme.Mobil_Programlama_ProjeTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Mobil_Programlama_ProjeTheme {
-                AppNavHost()
+                GolgeRehberRoot()
             }
         }
     }

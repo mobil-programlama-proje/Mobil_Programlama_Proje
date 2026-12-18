@@ -9,11 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-/** Pasaport ekranını ViewModel'e bağlar. Damgaya dokununca o yerin dersi, "Yeni bir yer keşfet" ile Keşfet açılır. */
+/**
+ * Pasaport ekranını ViewModel'e bağlar.
+ * Damgaya dokununca o yerin dersi, "Yeni bir yer keşfet" ile Keşfet açılır; "Çıkış yap" hesaptan çıkarır.
+ */
 @Composable
 fun PassportRoute(
     onOpenLesson: (Long) -> Unit,
     onExploreClick: () -> Unit,
+    onSignOut: () -> Unit,
     viewModel: PassportViewModel = viewModel(factory = PassportViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -26,7 +30,8 @@ fun PassportRoute(
         PassportScreenContent(
             state = state,
             onStampClick = onOpenLesson,
-            onExploreClick = onExploreClick
+            onExploreClick = onExploreClick,
+            onSignOut = onSignOut
         )
     }
 }

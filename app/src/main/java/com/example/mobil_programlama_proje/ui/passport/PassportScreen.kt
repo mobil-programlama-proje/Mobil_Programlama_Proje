@@ -50,6 +50,7 @@ import com.example.mobil_programlama_proje.ui.theme.Mobil_Programlama_ProjeTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.material3.TextButton
 
 // Diğer ekranlarla aynı ölçü ve renkler
 private val Accent = Color(0xFF6B3FA0)
@@ -76,19 +77,30 @@ fun formatStampDate(millis: Long): String =
     SimpleDateFormat("d MMM", Locale.forLanguageTag("tr-TR")).format(Date(millis))
 
 /** Başlık: "Pasaport" ve alt yazısı. */
+/** Başlık: "Pasaport", alt yazısı ve sağda "Çıkış yap". */
 @Composable
-fun PassportHeader() {
-    Column(modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)) {
-        Text(
-            text = stringResource(R.string.passport_title),
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(R.string.passport_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.Gray
-        )
+fun PassportHeader(onSignOut: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp, bottom = 8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.passport_title),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.passport_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.Gray
+            )
+        }
+        TextButton(onClick = onSignOut) {
+            Text(text = stringResource(R.string.passport_sign_out), color = Accent)
+        }
     }
 }
 
@@ -231,16 +243,16 @@ fun ExploreNewPlaceTile(onClick: () -> Unit) {
 fun PassportScreenContent(
     state: PassportUiState,
     onStampClick: (Long) -> Unit,
-    onExploreClick: () -> Unit
+    onExploreClick: () -> Unit,
+    onSignOut: () -> Unit
 ) {
     when {
-        state.isLoading -> Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
-            PassportHeader()
+        state.isLoading -> Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {PassportHeader(onSignOut = onSignOut)
             MessageBox(message = stringResource(R.string.passport_loading))
         }
 
         state.stamps.isEmpty() -> Column(modifier = Modifier.padding(horizontal = ScreenPadding)) {
-            PassportHeader()
+            PassportHeader(onSignOut = onSignOut)
             MessageBox(
                 message = stringResource(R.string.passport_empty),
                 buttonText = stringResource(R.string.passport_empty_button),
@@ -255,7 +267,7 @@ fun PassportScreenContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { PassportHeader() }
+            item(span = { GridItemSpan(maxLineSpan) }) { PassportHeader(onSignOut = onSignOut) }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -312,7 +324,7 @@ private val previewState = PassportUiState(
 @Composable
 private fun PreviewPassport(state: PassportUiState) {
     Mobil_Programlama_ProjeTheme {
-        PassportScreenContent(state = state, onStampClick = { }, onExploreClick = { })
+        PassportScreenContent(state = state, onStampClick = { }, onExploreClick = { }, onSignOut = { })
     }
 }
 

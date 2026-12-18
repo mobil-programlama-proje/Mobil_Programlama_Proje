@@ -60,7 +60,10 @@ private enum class BottomTab(val route: String, @DrawableRes val icon: Int, @Str
 
 /** Uygulamanın ekranlar arası geçiş haritası ve alt menü. */
 @Composable
-fun AppNavHost(modifier: Modifier = Modifier) {
+fun AppNavHost(
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -105,7 +108,8 @@ fun AppNavHost(modifier: Modifier = Modifier) {
             composable(Routes.PASSPORT) {
                 PassportRoute(
                     onOpenLesson = { placeId -> navController.navigate(Routes.lesson(placeId)) },
-                    onExploreClick = { navController.navigateToTab(Routes.EXPLORE) }
+                    onExploreClick = { navController.navigateToTab(Routes.EXPLORE) },
+                    onSignOut = onSignOut
                 )
             }
 
