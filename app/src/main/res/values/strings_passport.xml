@@ -11,4 +11,5 @@
     <string name="passport_empty">Henüz bir yer ziyaret etmedin. Bir yerin 100 m yakınında ders açınca damgası buraya eklenir.</string>
     <string name="passport_empty_button">Keşfet\'e git</string>
     <string name="nav_passport">Pasaport</string>
+    <string name="passport_sign_out">Çıkış yap</string>
 </resources>
