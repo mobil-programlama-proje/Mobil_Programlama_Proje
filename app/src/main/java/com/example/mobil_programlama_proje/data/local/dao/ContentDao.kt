@@ -6,7 +6,7 @@ import androidx.room.Query
 import com.example.mobil_programlama_proje.data.local.entity.Category
 import com.example.mobil_programlama_proje.data.local.entity.ContentItemEntity
 import kotlinx.coroutines.flow.Flow
-
+import androidx.room.Transaction
 @Dao
 interface ContentDao {
 
@@ -21,4 +21,10 @@ interface ContentDao {
 
     @Query("DELETE FROM content_items")
     suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(items: List<ContentItemEntity>) {
+        deleteAll()
+        insertAll(items)
+    }
 }
