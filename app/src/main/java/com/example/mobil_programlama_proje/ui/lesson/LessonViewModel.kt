@@ -61,7 +61,7 @@ class LessonViewModel(
             flowOf(LessonUiState(isLoading = false))
         } else {
             combine(
-                contentRepository.observeByCategory(place.category),
+                contentRepository.observeDailyByCategory(place.category),
                 vocabRepository.observeEnglishForPlace(placeId),
                 distanceMeters,
                 speechAvailable

@@ -49,7 +49,7 @@ class ShadowViewModel(
                 _uiState.update { it.copy(isLoading = false) }
                 return@launch
             }
-            sentences = contentRepository.observeByCategory(place.category).first()
+            sentences = contentRepository.observeDailyByCategory(place.category).first()
                 .filter { it.type == ContentType.PHRASE }
                 .map { Sentence(it.english, it.turkish) }
             _uiState.update {
