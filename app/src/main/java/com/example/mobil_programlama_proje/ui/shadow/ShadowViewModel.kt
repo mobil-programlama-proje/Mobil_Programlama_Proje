@@ -15,6 +15,7 @@ import com.example.mobil_programlama_proje.data.repository.PlaceRepository
 import com.example.mobil_programlama_proje.data.repository.ShadowRepository
 import com.example.mobil_programlama_proje.platform.SpeechListener
 import com.example.mobil_programlama_proje.platform.TtsPlayer
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,6 +62,11 @@ class ShadowViewModel(
             }
             showSentence(0)
         }
+        // Ses motoru açılırken kısa süre hazır olmaz; hazır olunca durumu bir kez kontrol et
+        viewModelScope.launch {
+            delay(SPEECH_CHECK_DELAY_MS)
+            _uiState.update { it.copy(isSpeechAvailable = ttsPlayer.isAvailable) }
+        }
     }
 
     private fun showSentence(index: Int) {
@@ -72,18 +78,15 @@ class ShadowViewModel(
                 targetTurkish = sentence.turkish,
                 listenState = ListenState.IDLE,
                 result = null,
-                error = null,
-                isSpeechAvailable = ttsPlayer.isAvailable || !it.isSpeechAvailable.not()
+                error = null
             )
         }
     }
 
     /** Dinle butonu: hedef cümleyi sesli okur. */
     fun onListenClick() {
-        if (!ttsPlayer.isAvailable) {
-            _uiState.update { it.copy(isSpeechAvailable = false) }
-            return
-        }
+        // Motor henüz hazır değilse hiçbir şey yapma; butonu kapatma kararını yukarıdaki kontrol verir
+        if (!ttsPlayer.isAvailable) return
         ttsPlayer.speak(_uiState.value.targetEnglish)
     }
 
@@ -148,6 +151,8 @@ class ShadowViewModel(
     }
 
     companion object {
+        private const val SPEECH_CHECK_DELAY_MS = 1_500L
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as GolgeRehberApplication
